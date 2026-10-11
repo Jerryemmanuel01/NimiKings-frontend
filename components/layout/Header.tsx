@@ -7,10 +7,14 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
+import { User } from "lucide-react";
+import { useAppSelector } from "@/lib/store";
+
 export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, isAuthenticated } = useAppSelector((state) => state.auth);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,11 +37,14 @@ export function Header() {
     };
   }, [mobileMenuOpen]);
 
+  if (pathname.startsWith("/auth") || pathname.startsWith("/dashboard")) {
+    return null;
+  }
+
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "About", href: "/about" },
     { name: "Properties", href: "/properties" },
-    { name: "Real Estate", href: "/real-estate" },
     { name: "Construction", href: "/construction" },
     { name: "Agriculture", href: "/agriculture" },
     { name: "Technology", href: "/technology" },
@@ -90,11 +97,28 @@ export function Header() {
 
           {/* Header Action CTA & Mobile Toggle */}
           <div className="flex items-center gap-3 flex-shrink-0 z-50">
+            {isAuthenticated && user ? (
+              <Link
+                href={`/dashboard/${user.roles[0]?.toLowerCase() || "customer"}`}
+                className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all shadow-sm"
+              >
+                <User className="w-3.5 h-3.5 text-gold" />
+                <span>Portal ({user.firstName})</span>
+              </Link>
+            ) : (
+              <Link
+                href="/auth/login"
+                className="hidden md:inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white/80 hover:text-white transition-colors"
+              >
+                Login
+              </Link>
+            )}
+
             <Link
-              href="/contact"
+              href="/auth/signup"
               className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold bg-gold hover:bg-gold-light text-[#0A6033] transition-all shadow-md active:scale-95"
             >
-              Book a Consultation
+              Sign Up
             </Link>
 
             {/* Mobile Hamburger Toggle */}
@@ -185,14 +209,32 @@ export function Header() {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4, duration: 0.25 }}
-                className="pt-6 border-t border-white/10"
+                className="pt-6 border-t border-white/10 space-y-3"
               >
+                {isAuthenticated && user ? (
+                  <Link
+                    href={`/dashboard/${user.roles[0]?.toLowerCase() || "customer"}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block w-full py-3 text-center rounded-xl text-sm font-bold bg-white/15 text-white border border-white/20 transition-all"
+                  >
+                    Dashboard ({user.firstName})
+                  </Link>
+                ) : (
+                  <Link
+                    href="/auth/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block w-full py-3 text-center rounded-xl text-sm font-semibold text-white bg-white/10 border border-white/15 hover:bg-white/20 transition-all"
+                  >
+                    Login
+                  </Link>
+                )}
+
                 <Link
-                  href="/contact"
+                  href="/auth/signup"
                   onClick={() => setMobileMenuOpen(false)}
                   className="block w-full py-3.5 text-center rounded-xl text-sm font-bold bg-gold hover:bg-gold-light text-[#0A6033] shadow-lg active:scale-95 transition-all"
                 >
-                  Book a Consultation
+                  Sign Up
                 </Link>
               </motion.div>
             </motion.div>

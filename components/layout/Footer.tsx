@@ -3,11 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Send, Check } from "lucide-react";
 
 export function Footer() {
+  const pathname = usePathname();
   const [subscribed, setSubscribed] = useState(false);
   const [email, setEmail] = useState("");
+
+  if (pathname.startsWith("/auth") || pathname.startsWith("/dashboard")) {
+    return null;
+  }
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();

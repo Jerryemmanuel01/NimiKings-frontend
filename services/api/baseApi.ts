@@ -11,9 +11,19 @@ export const baseApi = createApi({
   reducerPath: "baseApi",
   baseQuery: fetchBaseQuery({
     baseUrl: getBaseUrl(),
-    prepareHeaders: (headers) => {
-      // In subsequent phases, auth token from secure session / cookie can be attached here.
+    prepareHeaders: (headers, { getState }) => {
       headers.set("Accept", "application/json");
+
+      // Attach token from state or localStorage
+      const state = getState() as { auth?: { accessToken?: string | null } };
+      const token =
+        state.auth?.accessToken ||
+        (typeof window !== "undefined" ? localStorage.getItem("nk_token") : null);
+
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+
       return headers;
     },
   }),
