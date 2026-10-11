@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   keywords: ["Real Estate Nigeria", "Land Sourcing Abuja", "Construction Nigeria", "Agricultural Activation", "Property Verification"],
 };
 
+import { StoreProvider } from "@/components/providers/StoreProvider";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -19,10 +21,12 @@ export default function RootLayout({
   return (
     <html lang="en" className="overflow-x-hidden max-w-full">
       <body className="bg-white text-[#1C1916] antialiased flex flex-col min-h-screen max-w-full overflow-x-hidden selection:bg-[#C9A84C] selection:text-[#070D1F]">
-        <Preloader />
-        <Header />
-        <main className="flex-1 w-full max-w-full overflow-x-hidden">{children}</main>
-        <Footer />
+        <StoreProvider>
+          <Preloader />
+          <Header />
+          <main className="flex-1 w-full max-w-full overflow-x-hidden">{children}</main>
+          <Footer />
+        </StoreProvider>
 
         {/* Smartsupp Live Chat Loader Script */}
         <Script id="smartsupp-chat" strategy="afterInteractive">

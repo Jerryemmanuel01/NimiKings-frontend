@@ -36,6 +36,7 @@ export function Header() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "About", href: "/about" },
+    { name: "Properties", href: "/properties" },
     { name: "Real Estate", href: "/real-estate" },
     { name: "Construction", href: "/construction" },
     { name: "Agriculture", href: "/agriculture" },

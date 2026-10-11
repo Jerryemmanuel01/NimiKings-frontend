@@ -42,6 +42,7 @@ const realEstateServices = [
 
 const listings = [
   {
+    slug: "karu-abuja-residential-plot",
     title: "1,000 sqm Residential Plot",
     location: "Karu, Nasarawa (Abuja Corridor)",
     img: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=85",
@@ -53,6 +54,7 @@ const listings = [
     price: "₦45,000,000",
   },
   {
+    slug: "lokoja-kogi-commercial-land",
     title: "5,000 sqm Commercial Land",
     location: "Lokoja, Kogi State",
     img: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=85",
@@ -64,6 +66,7 @@ const listings = [
     price: "₦78,000,000",
   },
   {
+    slug: "kubwa-smart-estate-plot-fct",
     title: "600 sqm Residential Plot",
     location: "Kubwa, Abuja Outskirts",
     img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=85",
@@ -200,7 +203,9 @@ export default function RealEstatePage() {
                       <span>{item.location}</span>
                     </div>
                     <h3 className="listing-title text-xl font-normal text-[#1C1916] font-serif-display mb-3 group-hover:text-[#0A6033] transition-colors leading-[1.3]">
-                      {item.title}
+                      <Link href={`/properties/${item.slug}`}>
+                        {item.title}
+                      </Link>
                     </h3>
 
                     <div className="listing-tags flex flex-wrap gap-2 mb-4">
@@ -235,10 +240,10 @@ export default function RealEstatePage() {
                       {item.price} <span className="listing-price-label text-sm font-sans font-normal text-[#9B9490]">asking price</span>
                     </div>
                     <Link
-                      href="/contact"
+                      href={`/properties/${item.slug}`}
                       className="btn btn-dark btn-primary inline-flex items-center justify-center w-full py-3 px-6 rounded-xl font-bold text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all duration-200 hover:-translate-y-[1px] shadow active:scale-95"
                     >
-                      Express Interest
+                      View Details & Audit
                     </Link>
                   </div>
                 </div>
@@ -246,7 +251,13 @@ export default function RealEstatePage() {
             ))}
           </div>
 
-          <div className="text-center mt-12">
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-12">
+            <Link
+              href="/properties"
+              className="px-7 py-3.5 rounded-xl font-bold text-base bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 inline-block"
+            >
+              Explore Full Property Network
+            </Link>
             <Link
               href="/contact"
               className="btn btn-ghost-gold border border-[#0A6033] text-[#0A6033] hover:bg-[#0A6033] hover:text-white px-7 py-3.5 rounded-xl font-semibold text-base transition-all inline-block"

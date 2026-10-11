@@ -7,6 +7,7 @@ import { ArrowRight, MapPin } from "lucide-react";
 
 const featuredProperties = [
   {
+    slug: "karu-abuja-residential-plot",
     title: "Premium Residential Plot",
     location: "Karu, Abuja",
     img: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=85",
@@ -20,6 +21,7 @@ const featuredProperties = [
     price: "₦45,000,000",
   },
   {
+    slug: "lokoja-kogi-commercial-land",
     title: "Commercial Development Land",
     location: "Lokoja, Kogi State",
     img: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=85",
@@ -33,6 +35,7 @@ const featuredProperties = [
     price: "₦78,000,000",
   },
   {
+    slug: "kubwa-smart-estate-plot-fct",
     title: "Smart Estate Plot, Phase 1",
     location: "Kubwa, FCT",
     img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=85",
@@ -90,7 +93,7 @@ export function FeaturedProperties() {
             </h2>
           </div>
           <Link
-            href="/real-estate"
+            href="/properties"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C9A84C] hover:text-[#b8973b] transition-colors"
           >
             <span>View all properties</span>
@@ -141,7 +144,9 @@ export function FeaturedProperties() {
 
                   {/* Title */}
                   <h3 className="listing-title text-xl font-normal text-[#1C1916] font-serif-display mb-3 group-hover:text-[#0A6033] transition-colors leading-[1.3]">
-                    {prop.title}
+                    <Link href={`/properties/${prop.slug}`}>
+                      {prop.title}
+                    </Link>
                   </h3>
 
                   {/* Tags */}
@@ -187,10 +192,10 @@ export function FeaturedProperties() {
                     </span>
                   </div>
                   <Link
-                    href="/contact"
+                    href={`/properties/${prop.slug}`}
                     className="btn btn-dark btn-primary inline-flex items-center justify-center w-full py-3 px-6 rounded-xl font-bold text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all duration-200 hover:-translate-y-[1px] shadow active:scale-95"
                   >
-                    Enquire Now
+                    View Details & Audit
                   </Link>
                 </div>
               </div>

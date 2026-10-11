@@ -87,11 +87,11 @@ export function Footer() {
                 Services
               </h3>
               <ul className="footer-nav-list flex flex-col gap-3 text-sm" role="list">
+                <li><Link href="/properties" className="footer-link text-white/85 hover:text-[#C9A84C] transition-colors">Properties Network</Link></li>
                 <li><Link href="/real-estate" className="footer-link text-white/85 hover:text-[#C9A84C] transition-colors">Real Estate</Link></li>
                 <li><Link href="/construction" className="footer-link text-white/85 hover:text-[#C9A84C] transition-colors">Construction</Link></li>
                 <li><Link href="/agriculture" className="footer-link text-white/85 hover:text-[#C9A84C] transition-colors">Agriculture</Link></li>
                 <li><Link href="/technology" className="footer-link text-white/85 hover:text-[#C9A84C] transition-colors">Technology</Link></li>
-                <li><Link href="/real-estate" className="footer-link text-white/85 hover:text-[#C9A84C] transition-colors">Property Management</Link></li>
               </ul>
             </div>
 
@@ -147,7 +147,7 @@ export function Footer() {
 
         {/* Footer Bottom Row */}
         <div className="footer-bottom flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/65">
-          <p className="footer-copy">© {new Date().getFullYear()} NIMI KINGS. All rights reserved. Registered with CAC & SCUML.</p>
+          <p className="footer-copy text-white/65">© {new Date().getFullYear()} NIMI KINGS. All rights reserved. Registered with CAC & SCUML.</p>
           <p className="footer-made font-serif-display italic text-sm text-[#C9A84C]">Real Estate. Construction. Agriculture.</p>
           <div className="footer-legal flex items-center gap-4">
             <a href="#" className="footer-link text-white/65 hover:text-[#C9A84C] transition-colors">Privacy Policy</a>
