@@ -1,30 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { X, Calendar, Clock, CheckCircle2, AlertCircle, Phone, Mail, User } from "lucide-react";
+import React from "react";
+import { X, Calendar, Clock, CheckCircle2, Phone, Mail, User } from "lucide-react";
 import { Property } from "@/types/property";
-import { useBookInspectionMutation } from "@/services/api/propertiesApi";
-import { CustomSelect, CustomSelectOption } from "@/components/ui/CustomSelect";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { CustomDatePicker } from "@/components/ui/DatePicker";
-
-const timeSlotOptions: CustomSelectOption[] = [
-  { value: "10:00 AM - 12:00 PM", label: "Morning (10:00 AM - 12:00 PM)" },
-  { value: "02:00 PM - 04:00 PM", label: "Afternoon (02:00 PM - 04:00 PM)" },
-  { value: "Saturday Morning", label: "Saturday Morning (09:00 AM - 11:00 AM)" },
-];
-
-const inspectionSchema = z.object({
-  fullName: z.string().min(2, "Please enter your full name."),
-  email: z.string().email("Please provide a valid email address."),
-  phone: z.string().min(10, "Please provide a valid phone or WhatsApp number."),
-  preferredDate: z.string().min(1, "Please choose your preferred inspection date."),
-  preferredTimeSlot: z.string().min(1, "Please select an inspection time window."),
-  notes: z.string().optional(),
-});
-
-type InspectionFormData = z.infer<typeof inspectionSchema>;
+import { useInspectionBooking } from "@/hooks/useInspectionBooking";
 
 interface InspectionModalProps {
   property: Property;
@@ -33,57 +14,26 @@ interface InspectionModalProps {
 }
 
 export function InspectionModal({ property, isOpen, onClose }: InspectionModalProps) {
-  const [bookInspection, { isLoading }] = useBookInspectionMutation();
-  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
-
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    setValue,
-    watch,
-  } = useForm<InspectionFormData>({
-    defaultValues: {
-      fullName: "",
-      email: "",
-      phone: "",
-      preferredDate: "",
-      preferredTimeSlot: "10:00 AM - 12:00 PM",
-      notes: "",
+    form: {
+      register,
+      handleSubmit,
+      setValue,
+      formState: { errors },
     },
-  });
-
-  const selectedTimeSlot = watch("preferredTimeSlot");
-  const selectedDate = watch("preferredDate");
-
-  // Ensure preferredDate is registered with validation
-  React.useEffect(() => {
-    register("preferredDate", { required: "Please choose your preferred inspection date." });
-  }, [register]);
+    isLoading,
+    submittedMessage,
+    selectedTimeSlot,
+    selectedDate,
+    onSubmit,
+    resetBooking,
+    timeSlotOptions,
+  } = useInspectionBooking(property);
 
   if (!isOpen) return null;
 
-  const onSubmit = async (data: InspectionFormData) => {
-    try {
-      const res = await bookInspection({
-        propertyId: property.id,
-        propertyTitle: property.title,
-        ...data,
-      }).unwrap();
-
-      setSubmittedMessage(res.message);
-      reset();
-    } catch {
-      // In case of any unhandled network fault
-      setSubmittedMessage(
-        "Inspection request registered. Our liaison team will contact you shortly to confirm arrangements."
-      );
-    }
-  };
-
   const handleClose = () => {
-    setSubmittedMessage(null);
+    resetBooking();
     onClose();
   };
 
@@ -110,175 +60,169 @@ export function InspectionModal({ property, isOpen, onClose }: InspectionModalPr
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 hover:text-white transition-colors"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-5">
-          {/* Property Context Pill */}
-          <div className="bg-[#FAF9F5] border border-[#E8E4DC] rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs">
-            <div>
-              <span className="font-bold text-[#1C1916] block">{property.title}</span>
-              <span className="text-[#5A5651]">{property.corridor}</span>
-            </div>
-            <span className="font-serif-display text-sm font-bold text-[#0A6033] shrink-0">
-              {property.formattedPrice}
-            </span>
-          </div>
-
+        <div className="p-6 overflow-y-auto">
           {submittedMessage ? (
-            <div className="py-8 text-center space-y-4">
-              <div className="w-14 h-14 rounded-full bg-emerald-100 text-[#0A6033] flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8" />
+            <div className="text-center py-8 space-y-4">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#0A6033] flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-10 h-10" />
               </div>
               <h4 className="font-serif-display text-2xl text-[#1C1916]">
-                Inspection Scheduled
+                Inspection Confirmed
               </h4>
-              <p className="text-sm text-[#5A5651] max-w-sm mx-auto leading-relaxed">
+              <p className="text-sm text-[#5A5651] max-w-md mx-auto leading-relaxed">
                 {submittedMessage}
               </p>
-              <div className="pt-2">
+              <div className="pt-4">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-6 py-2.5 rounded-xl font-bold text-xs bg-[#0A6033] text-white hover:bg-[#147A43] transition-colors"
+                  className="px-6 py-2.5 rounded-xl font-bold text-xs bg-[#0A6033] text-white hover:bg-[#147A43] transition-colors shadow-sm"
                 >
                   Done
                 </button>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {/* Property summary pill */}
+              <div className="p-3 bg-[#FAF9F5] border border-[#E8E4DC] rounded-xl flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-[#5A5651] uppercase tracking-wider block">
+                    Target Property
+                  </span>
+                  <span className="text-xs sm:text-sm font-semibold text-[#1C1916] line-clamp-1">
+                    {property.title}
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-[#0A6033] bg-emerald-100 px-2.5 py-1 rounded-full whitespace-nowrap">
+                  Score: {property.investmentScore}
+                </span>
+              </div>
+
               {/* Full Name */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#C9A84C]" />
-                  Full Name <span className="text-red-500">*</span>
+              <div>
+                <label className="block text-xs font-bold text-[#1C1916] uppercase tracking-wider mb-1 font-sans">
+                  Full Name
                 </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Chukwuma Adeleke"
-                  {...register("fullName", { required: "Full name is required" })}
-                  className="w-full bg-[#FAF9F5] border border-[#E8E4DC] rounded-xl px-3.5 py-2.5 md:text-sm text-xs text-[#1C1916] focus:outline-none focus:border-[#C9A84C]"
-                />
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#9B9490] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="e.g. Chukwudi Adeleke"
+                    {...register("fullName")}
+                    className={`w-full bg-[#FAF9F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                      errors.fullName ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                    }`}
+                  />
+                </div>
                 {errors.fullName && (
-                  <span className="text-[11px] text-red-500 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
+                  <span className="text-[11px] text-red-500 mt-1 block font-medium">
                     {errors.fullName.message}
                   </span>
                 )}
               </div>
 
-              {/* Email & Phone */}
+              {/* Contact Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-[#C9A84C]" />
-                    Email Address <span className="text-red-500">*</span>
+                <div>
+                  <label className="block text-xs font-bold text-[#1C1916] uppercase tracking-wider mb-1 font-sans">
+                    Email Address
                   </label>
-                  <input
-                    type="email"
-                    placeholder="you@email.com"
-                    {...register("email", { required: "Email is required" })}
-                    className="w-full bg-[#FAF9F5] border border-[#E8E4DC] rounded-xl px-3.5 py-2.5 md:text-sm text-xs text-[#1C1916] focus:outline-none focus:border-[#C9A84C]"
-                  />
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#9B9490] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      placeholder="you@email.com"
+                      {...register("email")}
+                      className={`w-full bg-[#FAF9F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                        errors.email ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                      }`}
+                    />
+                  </div>
                   {errors.email && (
-                    <span className="text-[11px] text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
+                    <span className="text-[11px] text-red-500 mt-1 block font-medium">
                       {errors.email.message}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-[#C9A84C]" />
-                    Phone / WhatsApp <span className="text-red-500">*</span>
+                <div>
+                  <label className="block text-xs font-bold text-[#1C1916] uppercase tracking-wider mb-1 font-sans">
+                    Phone / WhatsApp
                   </label>
-                  <input
-                    type="tel"
-                    placeholder="+234 800 000 0000"
-                    {...register("phone", { required: "Phone number is required" })}
-                    className="w-full bg-[#FAF9F5] border border-[#E8E4DC] rounded-xl px-3.5 py-2.5 md:text-sm text-xs text-[#1C1916] focus:outline-none focus:border-[#C9A84C]"
-                  />
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-[#9B9490] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="tel"
+                      placeholder="+234 801 234 5678"
+                      {...register("phone")}
+                      className={`w-full bg-[#FAF9F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                        errors.phone ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                      }`}
+                    />
+                  </div>
                   {errors.phone && (
-                    <span className="text-[11px] text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
+                    <span className="text-[11px] text-red-500 mt-1 block font-medium">
                       {errors.phone.message}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Date & Time Slot */}
+              {/* Schedule Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#C9A84C]" />
-                    Preferred Date <span className="text-red-500">*</span>
-                  </label>
+                <div>
                   <CustomDatePicker
-                    value={selectedDate || ""}
-                    onChange={(val) =>
-                      setValue("preferredDate", val, { shouldValidate: true })
-                    }
-                    minDate={new Date().toISOString().split("T")[0]}
-                    placeholder="Select inspection date"
+                    label="Preferred Date"
+                    value={selectedDate}
+                    onChange={(date) => setValue("preferredDate", date, { shouldValidate: true })}
                     error={errors.preferredDate?.message}
+                    minDate={new Date().toISOString().split("T")[0]}
                   />
-                  {errors.preferredDate && (
-                    <span className="text-[11px] text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {errors.preferredDate.message}
-                    </span>
-                  )}
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#C9A84C]" />
-                    Preferred Window
-                  </label>
+                <div>
                   <CustomSelect
-                    value={selectedTimeSlot || "10:00 AM - 12:00 PM"}
-                    onChange={(val) =>
-                      setValue("preferredTimeSlot", val, { shouldValidate: true })
-                    }
+                    label="Time Window"
                     options={timeSlotOptions}
+                    value={selectedTimeSlot}
+                    onChange={(val) => setValue("preferredTimeSlot", val, { shouldValidate: true })}
+                    error={errors.preferredTimeSlot?.message}
                   />
                 </div>
               </div>
 
-              {/* Notes */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-[#1C1916]">
-                  Specific Questions or Vehicle Assistance Request (Optional)
+              {/* Additional notes */}
+              <div>
+                <label className="block text-xs font-bold text-[#1C1916] uppercase tracking-wider mb-1 font-sans">
+                  Special Notes or Survey Demarcation Requests (Optional)
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. I am coming from Abuja city centre; please provide meeting point landmark."
+                  placeholder="e.g. Please bring beacon coordinates or legal surveyor on site..."
                   {...register("notes")}
-                  className="w-full bg-[#FAF9F5] border border-[#E8E4DC] rounded-xl px-3.5 py-2.5 md:text-sm text-xs text-[#1C1916] focus:outline-none focus:border-[#C9A84C] font-sans min-h-[120px] resize-none placeholder:text-xs"
+                  className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2 text-xs sm:text-sm text-[#1C1916] focus:outline-none resize-none"
                 />
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-2 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#5A5651] hover:bg-[#FAF9F5]"
-                >
-                  Cancel
-                </button>
+              {/* Submit CTA */}
+              <div className="pt-2">
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50"
+                  className="w-full py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {isLoading ? "Booking..." : "Confirm Inspection"}
+                  <Calendar className="w-4 h-4 text-gold" />
+                  <span>{isLoading ? "Scheduling Inspection..." : "Confirm Inspection Schedule"}</span>
                 </button>
+                <p className="text-[11px] text-[#5A5651] text-center mt-2 leading-relaxed">
+                  Complimentary inspection. Nimi Kings provides assigned field officer accompaniment.
+                </p>
               </div>
             </form>
           )}

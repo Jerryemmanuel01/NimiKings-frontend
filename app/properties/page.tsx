@@ -7,19 +7,11 @@ import { CtaBand } from "@/components/sections/CtaBand";
 import { PropertyCard } from "@/components/properties/PropertyCard";
 import { PropertyFiltersBar } from "@/components/properties/PropertyFiltersBar";
 import { PropertyFilters } from "@/types/property";
-import { useGetPropertiesQuery } from "@/services/api/propertiesApi";
+import { usePropertyFilters } from "@/hooks/usePropertyFilters";
 import { SearchX, ShieldAlert, Sparkles, Building2, MapPin } from "lucide-react";
 
 export default function PropertiesCatalogPage() {
-  const [filters, setFilters] = useState<PropertyFilters>({
-    corridor: "all",
-    propertyType: "all",
-    minScore: undefined,
-    sortBy: "score_desc",
-    searchQuery: "",
-  });
-
-  const { data: properties = [], isLoading, isError } = useGetPropertiesQuery(filters);
+  const { filters, setFilters, properties, isLoading, isError, totalCount } = usePropertyFilters();
 
   return (
     <div className="bg-[#FAF9F5] text-[#1C1916] min-h-screen">

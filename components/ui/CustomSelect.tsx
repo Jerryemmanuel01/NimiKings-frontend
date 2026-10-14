@@ -18,6 +18,7 @@ interface CustomSelectProps {
   placeholder?: string;
   id?: string;
   className?: string;
+  error?: string;
 }
 
 export function CustomSelect({
@@ -28,6 +29,7 @@ export function CustomSelect({
   placeholder = "Select an option",
   id,
   className = "",
+  error,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,6 +86,8 @@ export function CustomSelect({
         aria-labelledby={id && label ? `${id}-label ${id}` : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
         className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF9F5] border text-left text-xs sm:text-sm font-sans rounded-xl transition-all duration-200 outline-none ${
+          error ? "border-red-400 bg-red-50/10" : ""
+        } ${
           isOpen
             ? "border-[#C9A84C] bg-white ring-2 ring-[#C9A84C]/20 shadow-sm"
             : "border-[#E8E4DC] hover:border-[#D4CEBC] hover:bg-white text-[#1C1916]"
@@ -145,6 +149,12 @@ export function CustomSelect({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {error && (
+        <span className="text-[11px] text-red-500 font-medium">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

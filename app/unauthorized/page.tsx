@@ -3,10 +3,10 @@
 import React from "react";
 import Link from "next/link";
 import { ShieldAlert, ArrowLeft, LogIn, Compass } from "lucide-react";
-import { useAppSelector } from "@/lib/store";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 export default function UnauthorizedPage() {
-  const { user } = useAppSelector((state) => state.auth);
+  const { user } = useAuthSession();
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] text-[#1C1916] flex flex-col items-center justify-center p-6 sm:p-10">

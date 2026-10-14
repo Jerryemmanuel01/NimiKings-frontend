@@ -1,42 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { Mail, CheckCircle2, ArrowRight, AlertCircle, ArrowLeft } from "lucide-react";
-import { useForgotPasswordMutation } from "@/services/api/authApi";
-
-const forgotSchema = z.object({
-  email: z.string().email("Please enter a valid email address."),
-});
-
-type ForgotFormData = z.infer<typeof forgotSchema>;
+import { useForgotPasswordForm } from "@/hooks/useForgotPasswordForm";
 
 export default function ForgotPasswordPage() {
-  const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
-  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ForgotFormData>({
-    defaultValues: { email: "" },
-  });
-
-  const onSubmit = async (data: ForgotFormData) => {
-    setErrorMessage(null);
-    try {
-      await forgotPassword({ email: data.email }).unwrap();
-      setSubmittedEmail(data.email);
-    } catch (err: any) {
-      setErrorMessage(
-        err?.data?.message || err?.message || "Failed to process request. Please try again."
-      );
-    }
-  };
+    form: {
+      register,
+      handleSubmit,
+      formState: { errors },
+    },
+    submittedEmail,
+    errorMessage,
+    isLoading,
+    onSubmit,
+  } = useForgotPasswordForm();
 
   return (
     <div className="bg-white border border-[#E8E4DC] rounded-2xl p-7 sm:p-9 shadow-sm">
@@ -64,14 +44,21 @@ export default function ForgotPasswordPage() {
       ) : (
         <>
           <div className="mb-6">
+            <Link
+              href="/auth/login"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A5651] hover:text-[#0A6033] mb-4 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Sign In</span>
+            </Link>
             <span className="eyebrow block text-xs font-bold uppercase tracking-widest text-[#C9A84C] mb-1">
-              Account Security
+              Account Recovery
             </span>
             <h1 className="font-serif-display text-2xl sm:text-3xl text-[#1C1916] mb-2">
-              Forgot Your Password?
+              Reset Your Password
             </h1>
             <p className="text-xs sm:text-sm text-[#5A5651] font-sans">
-              Enter the email address registered with your customer or agent account, and we will send you a reset link.
+              Enter your registered business or customer email address. We will dispatch a secure one-time recovery link.
             </p>
           </div>
 
@@ -82,41 +69,46 @@ export default function ForgotPasswordPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#C9A84C]" />
-                Registered Email Address
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] mb-1.5 font-sans">
+                Email Address
               </label>
-              <input
-                type="email"
-                placeholder="you@email.com"
-                {...register("email", { required: "Email is required" })}
-                className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type="email"
+                  placeholder="you@email.com"
+                  {...register("email")}
+                  className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                    errors.email ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                  }`}
+                />
+              </div>
               {errors.email && (
-                <span className="text-[11px] text-red-500">{errors.email.message}</span>
+                <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.email.message}
+                </span>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-3 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full mt-2 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <span>{isLoading ? "Dispatching..." : "Send Reset Instructions"}</span>
+              <span>{isLoading ? "Sending Instructions..." : "Send Recovery Link"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-[#E8E4DC] text-center">
-            <Link
-              href="/auth/login"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A5651] hover:text-[#0A6033] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Sign In</span>
-            </Link>
+          <div className="mt-7 pt-6 border-t border-[#E8E4DC] text-center">
+            <p className="text-xs text-[#5A5651]">
+              Need additional technical assistance?{" "}
+              <Link href="/contact" className="font-bold text-[#0A6033] hover:underline">
+                Contact Support
+              </Link>
+            </p>
           </div>
         </>
       )}

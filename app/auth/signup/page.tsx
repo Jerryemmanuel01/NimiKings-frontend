@@ -1,76 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { User, Mail, Phone, Lock, Eye, EyeOff, AlertCircle, ArrowRight, ShieldCheck } from "lucide-react";
-import { useRegisterMutation } from "@/services/api/authApi";
-
-const signupSchema = z
-  .object({
-    firstName: z.string().min(2, "First name is required."),
-    lastName: z.string().min(2, "Last name is required."),
-    email: z.string().email("Please provide a valid email address."),
-    phone: z.string().min(10, "Please provide a valid phone or WhatsApp number."),
-    password: z.string().min(8, "Password must be at least 8 characters."),
-    confirmPassword: z.string().min(8, "Please confirm your password."),
-    termsAccepted: z
-      .boolean()
-      .refine((val) => val === true, {
-        message: "You must agree to the Terms of Service.",
-      }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
-
-type SignupFormData = z.infer<typeof signupSchema>;
+import { useSignupForm } from "@/hooks/useSignupForm";
 
 export default function SignupPage() {
-  const router = useRouter();
-  const [registerUser, { isLoading }] = useRegisterMutation();
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<SignupFormData>({
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      email: "",
-      phone: "",
-      password: "",
-      confirmPassword: "",
-      termsAccepted: false as unknown as true,
+    form: {
+      register,
+      handleSubmit,
+      formState: { errors },
     },
-  });
-
-  const onSubmit = async (data: SignupFormData) => {
-    setErrorMessage(null);
-    try {
-      await registerUser({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        phone: data.phone,
-        password: data.password,
-        role: "CUSTOMER",
-        termsAccepted: true,
-      }).unwrap();
-
-      router.push("/dashboard/customer");
-    } catch (err: any) {
-      setErrorMessage(
-        err?.data?.message || err?.message || "Registration failed. An account with this email may already exist."
-      );
-    }
-  };
+    showPassword,
+    toggleShowPassword,
+    showConfirmPassword,
+    toggleShowConfirmPassword,
+    errorMessage,
+    isLoading,
+    onSubmit,
+  } = useSignupForm();
 
   return (
     <div className="bg-white border border-[#E8E4DC] rounded-2xl p-7 sm:p-9 shadow-sm">
@@ -83,7 +32,7 @@ export default function SignupPage() {
           Create Your Account
         </h1>
         <p className="text-xs sm:text-sm text-[#5A5651] font-sans">
-          Track property inspections, download verification audits, and explore verified plots with confidence.
+          Register to unlock instant land inspection bookings, title verification tracking, and deed documentation.
         </p>
       </div>
 
@@ -94,163 +43,213 @@ export default function SignupPage() {
         </div>
       )}
 
-      {/* Signup Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {/* Name Fields */}
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/* Name Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#C9A84C]" />
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] mb-1.5 font-sans">
               First Name
             </label>
-            <input
-              type="text"
-              placeholder="e.g. Chidi"
-              {...register("firstName", { required: "First name is required" })}
-              className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="e.g. Chidi"
+                {...register("firstName")}
+                className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                  errors.firstName ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                }`}
+              />
+            </div>
             {errors.firstName && (
-              <span className="text-[11px] text-red-500">{errors.firstName.message}</span>
+              <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                <AlertCircle className="w-3 h-3" />
+                {errors.firstName.message}
+              </span>
             )}
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-[#1C1916]">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] mb-1.5 font-sans">
               Last Name
             </label>
-            <input
-              type="text"
-              placeholder="e.g. Okonkwo"
-              {...register("lastName", { required: "Last name is required" })}
-              className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="e.g. Okonkwo"
+                {...register("lastName")}
+                className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                  errors.lastName ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                }`}
+              />
+            </div>
             {errors.lastName && (
-              <span className="text-[11px] text-red-500">{errors.lastName.message}</span>
+              <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                <AlertCircle className="w-3 h-3" />
+                {errors.lastName.message}
+              </span>
             )}
           </div>
         </div>
 
         {/* Email */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5 text-[#C9A84C]" />
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] mb-1.5 font-sans">
             Email Address
           </label>
-          <input
-            type="email"
-            placeholder="you@email.com"
-            {...register("email", { required: "Email is required" })}
-            className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
-          />
+          <div className="relative">
+            <input
+              type="email"
+              placeholder="you@email.com"
+              {...register("email")}
+              className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                errors.email ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+              }`}
+            />
+          </div>
           {errors.email && (
-            <span className="text-[11px] text-red-500">{errors.email.message}</span>
+            <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3 h-3" />
+              {errors.email.message}
+            </span>
           )}
         </div>
 
         {/* Phone */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-[#C9A84C]" />
-            Phone / WhatsApp
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] mb-1.5 font-sans">
+            Phone / WhatsApp Number
           </label>
-          <input
-            type="tel"
-            placeholder="+234 800 000 0000"
-            {...register("phone", { required: "Phone number is required" })}
-            className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
-          />
+          <div className="relative">
+            <input
+              type="tel"
+              placeholder="+234 801 234 5678"
+              {...register("phone")}
+              className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                errors.phone ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+              }`}
+            />
+          </div>
           {errors.phone && (
-            <span className="text-[11px] text-red-500">{errors.phone.message}</span>
+            <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3 h-3" />
+              {errors.phone.message}
+            </span>
           )}
         </div>
 
         {/* Password */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-[#1C1916] flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-[#C9A84C]" />
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] font-sans">
               Password
             </label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Min 8 characters"
-                {...register("password", { required: "Password is required" })}
-                className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 pr-9 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9B9490]"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {errors.password && (
-              <span className="text-[11px] text-red-500">{errors.password.message}</span>
-            )}
+            <span className="text-[11px] text-[#9B9490]">
+              Min 8 chars, uppercase, lowercase, number & symbol
+            </span>
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-[#1C1916]">
-              Confirm Password
-            </label>
+          <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
-              placeholder="Confirm password"
-              {...register("confirmPassword", { required: "Please confirm password" })}
-              className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none"
+              placeholder="••••••••"
+              {...register("password")}
+              className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                errors.password ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+              }`}
             />
-            {errors.confirmPassword && (
-              <span className="text-[11px] text-red-500">{errors.confirmPassword.message}</span>
-            )}
+            <button
+              type="button"
+              onClick={toggleShowPassword}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5651] hover:text-[#1C1916] transition-colors"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
+          {errors.password && (
+            <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3 h-3" />
+              {errors.password.message}
+            </span>
+          )}
+        </div>
+
+        {/* Confirm Password */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] mb-1.5 font-sans">
+            Confirm Password
+          </label>
+          <div className="relative">
+            <input
+              type={showConfirmPassword ? "text" : "password"}
+              placeholder="••••••••"
+              {...register("confirmPassword")}
+              className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
+                errors.confirmPassword ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+              }`}
+            />
+            <button
+              type="button"
+              onClick={toggleShowConfirmPassword}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5651] hover:text-[#1C1916] transition-colors"
+            >
+              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          {errors.confirmPassword && (
+            <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3 h-3" />
+              {errors.confirmPassword.message}
+            </span>
+          )}
         </div>
 
         {/* Terms */}
-        <div className="pt-1 flex items-start gap-2">
-          <input
-            type="checkbox"
-            id="terms"
-            {...register("termsAccepted")}
-            className="w-4 h-4 accent-[#0A6033] mt-0.5 rounded cursor-pointer"
-          />
-          <label htmlFor="terms" className="text-xs text-[#5A5651] cursor-pointer leading-normal">
-            I agree to the{" "}
-            <Link href="/terms" className="text-[#0A6033] font-semibold underline">
-              Terms of Service
-            </Link>{" "}
-            and acknowledge NIMI KINGS verified due diligence standards.
+        <div className="pt-1">
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              {...register("termsAccepted")}
+              className="mt-0.5 w-4 h-4 rounded text-[#0A6033] focus:ring-[#C9A84C] border-[#E8E4DC]"
+            />
+            <span className="text-xs text-[#5A5651] leading-relaxed">
+              I agree to the NIMI KINGS{" "}
+              <Link href="/about" className="font-semibold text-[#0A6033] hover:underline">
+                Terms of Service
+              </Link>{" "}
+              and Privacy Policy for verified property acquisition.
+            </span>
           </label>
+          {errors.termsAccepted && (
+            <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3 h-3" />
+              {errors.termsAccepted.message}
+            </span>
+          )}
         </div>
-        {errors.termsAccepted && (
-          <span className="text-[11px] text-red-500 block">{errors.termsAccepted.message}</span>
-        )}
 
-        {/* Submit Button */}
+        {/* Submit */}
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full mt-3 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full mt-2 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          <span>{isLoading ? "Creating Account..." : "Register Customer Account"}</span>
+          <span>{isLoading ? "Creating Account..." : "Create Customer Account"}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
-      {/* Alternative Links */}
-      <div className="mt-8 pt-6 border-t border-[#E8E4DC] space-y-3 text-center">
+      {/* Alternative */}
+      <div className="mt-7 pt-6 border-t border-[#E8E4DC] text-center space-y-2">
         <p className="text-xs text-[#5A5651]">
           Already have an account?{" "}
           <Link href="/auth/login" className="font-bold text-[#0A6033] hover:underline">
-            Sign In here
+            Sign In to Portal
           </Link>
         </p>
-
         <p className="text-xs text-[#5A5651]">
-          Are you a certified broker or surveyor?{" "}
+          Are you a real estate agent?{" "}
           <Link href="/auth/register-agent" className="font-bold text-[#C9A84C] hover:underline">
-            Register as Certified Agent
+            Register for Agent Brokerage
           </Link>
         </p>
       </div>

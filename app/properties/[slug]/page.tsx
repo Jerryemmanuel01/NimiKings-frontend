@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { useGetPropertyBySlugQuery } from "@/services/api/propertiesApi";
+import { useGetPropertyBySlugQuery } from "@/lib/features/properties/propertiesApi";
 import { InspectionModal } from "@/components/properties/InspectionModal";
 import { CtaBand } from "@/components/sections/CtaBand";
 import {

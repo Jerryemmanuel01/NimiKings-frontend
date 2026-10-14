@@ -1,4 +1,4 @@
-import { baseApi } from "./baseApi";
+import { baseApi } from "@/lib/api/baseApi";
 import {
   Property,
   PropertyFilters,
