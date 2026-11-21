@@ -1,11 +1,18 @@
-export type RoleType = "CUSTOMER" | "AGENT" | "ADMIN";
+export type RoleType =
+  | "CUSTOMER"
+  | "AGENT"
+  | "ADMIN"
+  | "SUPER_ADMIN"
+  | "PROPERTY_MANAGER"
+  | "VERIFICATION_OFFICER";
 
 export interface AuthUser {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
-  phone?: string;
+  phone?: string | null;
+  status?: string;
   roles: RoleType[];
   agencyName?: string;
   avatarUrl?: string;
@@ -14,13 +21,20 @@ export interface AuthUser {
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
-  expiresIn?: number;
+  tokenType?: string;
+  expiresIn?: number | string;
 }
 
 export interface AuthResponse {
   user: AuthUser;
   tokens: AuthTokens;
   message?: string;
+}
+
+export interface RegisterResponse {
+  message: string;
+  user: AuthUser;
+  tokens?: AuthTokens;
 }
 
 export interface LoginPayload {
@@ -47,6 +61,15 @@ export interface AgentRegisterPayload extends RegisterPayload {
   licenseNumber?: string;
 }
 
+export interface VerifyEmailPayload {
+  email: string;
+  code: string;
+}
+
+export interface ResendVerificationPayload {
+  email: string;
+}
+
 export interface ForgotPasswordPayload {
   email: string;
 }
@@ -54,5 +77,24 @@ export interface ForgotPasswordPayload {
 export interface ResetPasswordPayload {
   token: string;
   password: string;
-  confirmPassword: string;
+  confirmPassword?: string;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ActiveSessionItem {
+  id: string;
+  device: string;
+  ipAddress: string;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+}
+
+export interface ActiveSessionsResponse {
+  count: number;
+  data: ActiveSessionItem[];
 }

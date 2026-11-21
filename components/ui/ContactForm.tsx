@@ -5,6 +5,28 @@ import Link from "next/link";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { Send, AlertCircle } from "lucide-react";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+
+const CONTACT_INTEREST_OPTIONS = [
+  { value: "Land Purchase", label: "Land Purchase" },
+  { value: "Property Sourcing", label: "Property Sourcing" },
+  {
+    value: "Residential / Commercial Leasing",
+    label: "Residential / Commercial Leasing",
+  },
+  {
+    value: "Agricultural Land Activation",
+    label: "Agricultural Land Activation",
+  },
+  {
+    value: "Farming Service on Land I Already Own",
+    label: "Farming Service on Land I Already Own",
+  },
+  { value: "Construction Project", label: "Construction Project" },
+  { value: "Renovation / Fit-Out", label: "Renovation / Fit-Out" },
+  { value: "Property Management", label: "Property Management" },
+  { value: "Other / General Inquiry", label: "Other / General Inquiry" },
+];
 
 const validationSchema = Yup.object({
   name: Yup.string().trim().required("Please enter your full name."),
@@ -149,40 +171,18 @@ export function ContactForm() {
         <label htmlFor="interest" className="text-sm font-semibold text-[#1C1916]">
           Area of Interest <span className="text-[#DC2626]" aria-hidden="true">*</span>
         </label>
-        <select
+        <CustomSelect
           id="interest"
-          name="interest"
           value={formik.values.interest}
-          onChange={formik.handleChange}
-          onBlur={formik.handleBlur}
-          className={`w-full bg-[#FAF9F5] border-1.5 rounded-lg py-3 px-3.5 pr-10 text-base text-[#1C1916] font-sans appearance-none cursor-pointer focus:outline-none transition-colors ${
+          onChange={(val) => formik.setFieldValue("interest", val)}
+          placeholder="Select one"
+          options={CONTACT_INTEREST_OPTIONS}
+          error={
             formik.touched.interest && formik.errors.interest
-              ? "border-[#DC2626]"
-              : "border-[#D4CEBC] focus:border-[#C9A84C]"
-          }`}
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239B9490' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
-            backgroundRepeat: "no-repeat",
-            backgroundPosition: "right 14px center",
-          }}
-        >
-          <option value="">Select one</option>
-          <option value="Land Purchase">Land Purchase</option>
-          <option value="Property Sourcing">Property Sourcing</option>
-          <option value="Residential / Commercial Leasing">Residential / Commercial Leasing</option>
-          <option value="Agricultural Land Activation">Agricultural Land Activation</option>
-          <option value="Farming Service on Land I Already Own">Farming Service on Land I Already Own</option>
-          <option value="Construction Project">Construction Project</option>
-          <option value="Renovation / Fit-Out">Renovation / Fit-Out</option>
-          <option value="Property Management">Property Management</option>
-          <option value="Other / General Inquiry">Other / General Inquiry</option>
-        </select>
-        {formik.touched.interest && formik.errors.interest && (
-          <span className="text-xs text-[#DC2626] flex items-center gap-1 mt-1">
-            <AlertCircle className="w-3.5 h-3.5" />
-            {formik.errors.interest}
-          </span>
-        )}
+              ? formik.errors.interest
+              : undefined
+          }
+        />
       </div>
 
       {/* Location and Budget */}

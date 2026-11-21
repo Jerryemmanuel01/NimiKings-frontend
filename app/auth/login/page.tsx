@@ -2,7 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight, UserCheck } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  AlertCircle,
+  ArrowRight,
+  UserCheck,
+  ShieldCheck,
+} from "lucide-react";
 import { useLoginForm } from "@/hooks/useLoginForm";
 
 export default function LoginPage() {
@@ -15,6 +22,7 @@ export default function LoginPage() {
     showPassword,
     toggleShowPassword,
     loginError,
+    unverifiedEmail,
     isLoading,
     onSubmit,
     setDemoPersona,
@@ -98,9 +106,26 @@ export default function LoginPage() {
       </div>
 
       {loginError && (
-        <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-          <span>{loginError}</span>
+        <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 space-y-2.5">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+            <span>{loginError}</span>
+          </div>
+
+          {unverifiedEmail && (
+            <div className="pt-1 pl-6">
+              <Link
+                href={`/auth/verify-email?email=${encodeURIComponent(
+                  unverifiedEmail
+                )}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A6033] text-white font-bold text-xs hover:bg-[#147A43] transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Verify Email with 6-Digit Code</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -117,7 +142,9 @@ export default function LoginPage() {
               placeholder="you@email.com"
               {...register("email")}
               className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
-                errors.email ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                errors.email
+                  ? "border-red-400"
+                  : "border-[#E8E4DC] focus:border-[#C9A84C]"
               }`}
             />
           </div>
@@ -148,7 +175,9 @@ export default function LoginPage() {
               placeholder="••••••••"
               {...register("password")}
               className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
-                errors.password ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                errors.password
+                  ? "border-red-400"
+                  : "border-[#E8E4DC] focus:border-[#C9A84C]"
               }`}
             />
             <button
@@ -156,7 +185,11 @@ export default function LoginPage() {
               onClick={toggleShowPassword}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5651] hover:text-[#1C1916] transition-colors"
             >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {showPassword ? (
+                <EyeOff className="w-4 h-4" />
+              ) : (
+                <Eye className="w-4 h-4" />
+              )}
             </button>
           </div>
           {errors.password && (
@@ -168,16 +201,28 @@ export default function LoginPage() {
         </div>
 
         {/* Remember Me */}
-        <div className="flex items-center gap-2 pt-1">
-          <input
-            type="checkbox"
-            id="rememberMe"
-            {...register("rememberMe")}
-            className="w-4 h-4 rounded text-[#0A6033] focus:ring-[#C9A84C] border-[#E8E4DC]"
-          />
-          <label htmlFor="rememberMe" className="text-xs text-[#5A5651] font-medium cursor-pointer">
-            Remember me on this trusted device
-          </label>
+        <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="rememberMe"
+              {...register("rememberMe")}
+              className="w-4 h-4 rounded text-[#0A6033] focus:ring-[#C9A84C] border-[#E8E4DC]"
+            />
+            <label
+              htmlFor="rememberMe"
+              className="text-xs text-[#5A5651] font-medium cursor-pointer"
+            >
+              Remember me on this trusted device
+            </label>
+          </div>
+
+          <Link
+            href="/auth/verify-email"
+            className="text-xs font-semibold text-[#C9A84C] hover:underline"
+          >
+            Have a 6-digit code?
+          </Link>
         </div>
 
         {/* Submit */}
@@ -195,13 +240,19 @@ export default function LoginPage() {
       <div className="mt-7 pt-6 border-t border-[#E8E4DC] text-center space-y-2">
         <p className="text-xs text-[#5A5651]">
           Don&apos;t have an account yet?{" "}
-          <Link href="/auth/signup" className="font-bold text-[#0A6033] hover:underline">
+          <Link
+            href="/auth/signup"
+            className="font-bold text-[#0A6033] hover:underline"
+          >
             Register as Customer
           </Link>
         </p>
         <p className="text-xs text-[#5A5651]">
           Are you a certified broker or land surveyor?{" "}
-          <Link href="/auth/register-agent" className="font-bold text-[#C9A84C] hover:underline">
+          <Link
+            href="/auth/register-agent"
+            className="font-bold text-[#C9A84C] hover:underline"
+          >
             Apply as Verified Agent
           </Link>
         </p>

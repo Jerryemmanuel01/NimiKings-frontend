@@ -2,7 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { Mail, CheckCircle2, ArrowRight, AlertCircle, ArrowLeft } from "lucide-react";
+import {
+  CheckCircle2,
+  ArrowRight,
+  AlertCircle,
+  ArrowLeft,
+  KeyRound,
+} from "lucide-react";
 import { useForgotPasswordForm } from "@/hooks/useForgotPasswordForm";
 
 export default function ForgotPasswordPage() {
@@ -26,17 +32,32 @@ export default function ForgotPasswordPage() {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <h2 className="font-serif-display text-2xl text-[#1C1916]">
-            Recovery Email Sent
+            Recovery Code Dispatched
           </h2>
           <p className="text-xs sm:text-sm text-[#5A5651] max-w-sm mx-auto leading-relaxed">
-            If an account exists for <strong className="text-[#1C1916]">{submittedEmail}</strong>, password reset instructions and a secure one-time link have been dispatched.
+            If an active account exists for{" "}
+            <strong className="text-[#1C1916]">{submittedEmail}</strong>, a
+            security reset code (e.g.{" "}
+            <code className="font-mono font-bold text-[#0A6033]">NK-XXXXXX</code>
+            ) has been sent to your inbox.
           </p>
-          <div className="pt-4">
+          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              href={`/auth/reset-password?email=${encodeURIComponent(
+                submittedEmail
+              )}`}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs bg-[#0A6033] text-white hover:bg-[#147A43] transition-colors shadow-sm"
+            >
+              <KeyRound className="w-4 h-4 text-[#C9A84C]" />
+              <span>Enter Reset Code Now</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
             <Link
               href="/auth/login"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs bg-[#0A6033] text-white hover:bg-[#147A43] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-semibold text-xs border border-[#E8E4DC] text-[#5A5651] hover:text-[#1C1916] transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to Sign In</span>
             </Link>
           </div>
@@ -58,7 +79,7 @@ export default function ForgotPasswordPage() {
               Reset Your Password
             </h1>
             <p className="text-xs sm:text-sm text-[#5A5651] font-sans">
-              Enter your registered business or customer email address. We will dispatch a secure one-time recovery link.
+              Enter your registered business or customer email address. We will dispatch a one-time security reset token (valid for 15 minutes).
             </p>
           </div>
 
@@ -80,7 +101,9 @@ export default function ForgotPasswordPage() {
                   placeholder="you@email.com"
                   {...register("email")}
                   className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
-                    errors.email ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                    errors.email
+                      ? "border-red-400"
+                      : "border-[#E8E4DC] focus:border-[#C9A84C]"
                   }`}
                 />
               </div>
@@ -97,16 +120,22 @@ export default function ForgotPasswordPage() {
               disabled={isLoading}
               className="w-full mt-2 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <span>{isLoading ? "Sending Instructions..." : "Send Recovery Link"}</span>
+              <span>
+                {isLoading ? "Sending Reset Code..." : "Send Security Reset Code"}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-7 pt-6 border-t border-[#E8E4DC] text-center">
+          <div className="mt-7 pt-6 border-t border-[#E8E4DC] text-center space-y-2">
             <p className="text-xs text-[#5A5651]">
-              Need additional technical assistance?{" "}
-              <Link href="/contact" className="font-bold text-[#0A6033] hover:underline">
-                Contact Support
+              Already received your{" "}
+              <code className="font-mono text-[#0A6033]">NK-XXXXXX</code> code?{" "}
+              <Link
+                href="/auth/reset-password"
+                className="font-bold text-[#0A6033] hover:underline"
+              >
+                Enter Reset Code
               </Link>
             </p>
           </div>

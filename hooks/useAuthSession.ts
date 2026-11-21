@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useAppSelector } from "@/lib/store";
 import { useLogoutMutation } from "@/lib/features/auth/authApi";
 import { AuthUser, RoleType } from "@/types/auth";
@@ -8,6 +9,7 @@ import { useRouter } from "next/navigation";
 export interface AuthSession {
   user: AuthUser | null;
   isAuthenticated: boolean;
+  isHydrated: boolean;
   role: RoleType | null;
   isCustomer: boolean;
   isAgent: boolean;
@@ -19,15 +21,29 @@ export interface AuthSession {
 
 /**
  * Custom hook providing reactive session state, role helpers, and logout handling.
- * Adheres to SRP by abstracting Redux auth state and navigation from UI components.
+ * Adheres to SRP by abstracting Redux auth state and navigation from UI components,
+ * and prevents SSR/client hydration mismatches when session state is loaded from localStorage.
  */
 export function useAuthSession(): AuthSession {
   const router = useRouter();
-  const { user, isAuthenticated, selectedRole } = useAppSelector((state) => state.auth);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const {
+    user: rawUser,
+    isAuthenticated: rawIsAuthenticated,
+    selectedRole,
+  } = useAppSelector((state) => state.auth);
   const [triggerLogout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
-  const activeRole: RoleType | null =
-    selectedRole || (user?.roles && user.roles.length > 0 ? user.roles[0] : null);
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  const user = isHydrated ? rawUser : null;
+  const isAuthenticated = isHydrated && rawIsAuthenticated;
+
+  const activeRole: RoleType | null = isHydrated
+    ? selectedRole || (rawUser?.roles && rawUser.roles.length > 0 ? rawUser.roles[0] : null)
+    : null;
 
   const isCustomer = activeRole === "CUSTOMER";
   const isAgent = activeRole === "AGENT";
@@ -50,6 +66,7 @@ export function useAuthSession(): AuthSession {
   return {
     user,
     isAuthenticated,
+    isHydrated,
     role: activeRole,
     isCustomer,
     isAgent,

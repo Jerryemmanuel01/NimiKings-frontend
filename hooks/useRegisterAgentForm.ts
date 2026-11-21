@@ -102,7 +102,7 @@ export function useRegisterAgentForm(): UseRegisterAgentFormReturn {
   const onSubmit = async (data: AgentFormData) => {
     setErrorMessage(null);
     try {
-      await registerAgent({
+      const res = await registerAgent({
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
@@ -115,7 +115,15 @@ export function useRegisterAgentForm(): UseRegisterAgentFormReturn {
         termsAccepted: true,
       }).unwrap();
 
-      router.push("/dashboard/agent");
+      if (res?.tokens) {
+        router.push("/dashboard/agent");
+      } else {
+        router.push(
+          `/auth/verify-email?email=${encodeURIComponent(
+            data.email.toLowerCase().trim()
+          )}`
+        );
+      }
     } catch (err: any) {
       const msg = Array.isArray(err?.data?.message)
         ? err.data.message.join(". ")

@@ -17,13 +17,14 @@ const getStoredAuth = (): Partial<AuthState> => {
     const storedRefresh = localStorage.getItem("nk_refresh");
     const storedRole = localStorage.getItem("nk_role") as RoleType | null;
 
-    if (storedUser && storedToken) {
+    if (storedUser && storedToken && storedToken !== "undefined") {
+      const parsedUser = JSON.parse(storedUser) as AuthUser;
       return {
-        user: JSON.parse(storedUser),
+        user: parsedUser,
         accessToken: storedToken,
         refreshToken: storedRefresh,
         isAuthenticated: true,
-        selectedRole: storedRole,
+        selectedRole: storedRole || parsedUser?.roles?.[0] || "CUSTOMER",
       };
     }
   } catch {
@@ -47,26 +48,42 @@ export const authSlice = createSlice({
   reducers: {
     setCredentials: (
       state,
-      action: PayloadAction<{ user: AuthUser; tokens?: AuthTokens; rememberMe?: boolean }>
+      action: PayloadAction<{
+        user: AuthUser;
+        tokens?: AuthTokens;
+        rememberMe?: boolean;
+      }>
     ) => {
       const { user, tokens } = action.payload;
+      const effectiveAccessToken = tokens?.accessToken || state.accessToken;
+
+      // Only mark authenticated if we actually have an access token
+      if (!effectiveAccessToken) {
+        return;
+      }
+
       state.user = user;
       state.isAuthenticated = true;
-      state.selectedRole = user.roles[0] || "CUSTOMER";
+      state.selectedRole = user.roles?.[0] || state.selectedRole || "CUSTOMER";
 
-      if (tokens) {
+      if (tokens?.accessToken) {
         state.accessToken = tokens.accessToken;
         state.refreshToken = tokens.refreshToken;
+      }
 
-        if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem("nk_user", JSON.stringify(user));
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("nk_user", JSON.stringify(user));
+          localStorage.setItem(
+            "nk_role",
+            user.roles?.[0] || state.selectedRole || "CUSTOMER"
+          );
+          if (tokens?.accessToken) {
             localStorage.setItem("nk_token", tokens.accessToken);
             localStorage.setItem("nk_refresh", tokens.refreshToken);
-            localStorage.setItem("nk_role", user.roles[0] || "CUSTOMER");
-          } catch {
-            // Ignore localStorage errors
           }
+        } catch {
+          // Ignore localStorage errors
         }
       }
     },

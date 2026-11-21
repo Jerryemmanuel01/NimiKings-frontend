@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,6 +10,10 @@ import { strongPasswordSchema } from "@/lib/validation/password";
 
 export const resetSchema = z
   .object({
+    token: z
+      .string()
+      .trim()
+      .min(4, "Please enter the security reset code sent to your email (e.g. NK-123456)."),
     password: strongPasswordSchema,
     confirmPassword: z.string().min(1, "Please confirm password."),
   })
@@ -41,7 +45,7 @@ export interface UseResetPasswordFormReturn {
 export function useResetPasswordForm(): UseResetPasswordFormReturn {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") || "mock-reset-token";
+  const urlToken = searchParams.get("token") || "";
 
   const [resetPassword, { isLoading }] = useResetPasswordMutation();
   const [showPassword, setShowPassword] = useState(false);
@@ -52,17 +56,28 @@ export function useResetPasswordForm(): UseResetPasswordFormReturn {
   const form = useForm<ResetFormData>({
     resolver: zodResolver(resetSchema),
     mode: "onTouched",
-    defaultValues: { password: "", confirmPassword: "" },
+    defaultValues: {
+      token: urlToken,
+      password: "",
+      confirmPassword: "",
+    },
   });
 
+  useEffect(() => {
+    if (urlToken) {
+      form.setValue("token", urlToken);
+    }
+  }, [urlToken, form]);
+
   const toggleShowPassword = () => setShowPassword((prev) => !prev);
-  const toggleShowConfirmPassword = () => setShowConfirmPassword((prev) => !prev);
+  const toggleShowConfirmPassword = () =>
+    setShowConfirmPassword((prev) => !prev);
 
   const onSubmit = async (data: ResetFormData) => {
     setErrorMessage(null);
     try {
       await resetPassword({
-        token,
+        token: data.token.trim(),
         password: data.password,
         confirmPassword: data.confirmPassword,
       }).unwrap();
@@ -70,11 +85,14 @@ export function useResetPasswordForm(): UseResetPasswordFormReturn {
       setSuccess(true);
       setTimeout(() => {
         router.push("/auth/login");
-      }, 3000);
+      }, 2500);
     } catch (err: any) {
-      setErrorMessage(
-        err?.data?.message || err?.message || "Password reset token is invalid or expired."
-      );
+      const msg = Array.isArray(err?.data?.message)
+        ? err.data.message.join(". ")
+        : err?.data?.message ||
+          err?.message ||
+          "Password reset token is invalid or expired.";
+      setErrorMessage(msg);
     }
   };
 
@@ -90,6 +108,6 @@ export function useResetPasswordForm(): UseResetPasswordFormReturn {
     isLoading,
     errorMessage,
     onSubmit,
-    token,
+    token: urlToken,
   };
 }

@@ -12,10 +12,37 @@ const getBaseUrl = (): string => {
   return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1";
 };
 
+const PUBLIC_AUTH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/verify-email",
+  "/auth/resend-verification",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/refresh",
+];
+
+const isPublicAuthPath = (url: string): boolean =>
+  PUBLIC_AUTH_PATHS.some((path) => url.includes(path));
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: getBaseUrl(),
-  prepareHeaders: (headers, { getState }) => {
+  prepareHeaders: (headers, { getState, endpoint }) => {
     headers.set("Accept", "application/json");
+
+    // Skip attaching stale Bearer tokens on public authentication endpoints
+    const publicEndpoints = [
+      "login",
+      "register",
+      "registerAgent",
+      "verifyEmail",
+      "resendVerification",
+      "forgotPassword",
+      "resetPassword",
+    ];
+    if (endpoint && publicEndpoints.includes(endpoint)) {
+      return headers;
+    }
 
     // Attach JWT Bearer token from Redux state or local storage
     const state = getState() as { auth?: { accessToken?: string | null } };
@@ -23,7 +50,8 @@ const rawBaseQuery = fetchBaseQuery({
       state.auth?.accessToken ||
       (typeof window !== "undefined" ? localStorage.getItem("nk_token") : null);
 
-    if (token) {
+    // Do not send synthetic demo tokens to the live backend
+    if (token && !token.startsWith("demo-access-")) {
       headers.set("Authorization", `Bearer ${token}`);
     }
 
@@ -33,7 +61,7 @@ const rawBaseQuery = fetchBaseQuery({
 
 /**
  * Enhanced base query with automatic JWT rotation.
- * If an endpoint returns 401 Unauthorized, it attempts to rotate the refresh token
+ * If a protected endpoint returns 401 Unauthorized, it attempts to rotate the refresh token
  * against POST /auth/refresh and replay the original request.
  */
 const baseQueryWithReauth: BaseQueryFn<
@@ -43,13 +71,13 @@ const baseQueryWithReauth: BaseQueryFn<
 > = async (args, api, extraOptions) => {
   let result = await rawBaseQuery(args, api, extraOptions);
 
-  // If unauthorized and not already calling auth endpoints, try token rotation
-  const isAuthEndpoint =
-    typeof args === "string"
-      ? args.includes("/auth/login") || args.includes("/auth/refresh")
-      : args.url.includes("/auth/login") || args.url.includes("/auth/refresh");
+  const reqUrl = typeof args === "string" ? args : args.url;
 
-  if (result.error && result.error.status === 401 && !isAuthEndpoint) {
+  // Do not trigger session revocation on public auth routes or password verification failures
+  const skipReauth =
+    isPublicAuthPath(reqUrl) || reqUrl.includes("/auth/change-password");
+
+  if (result.error && result.error.status === 401 && !skipReauth) {
     const state = api.getState() as {
       auth?: { user?: AuthUser | null; refreshToken?: string | null };
     };
@@ -57,7 +85,7 @@ const baseQueryWithReauth: BaseQueryFn<
       state.auth?.refreshToken ||
       (typeof window !== "undefined" ? localStorage.getItem("nk_refresh") : null);
 
-    if (refreshToken) {
+    if (refreshToken && !refreshToken.startsWith("demo-refresh-")) {
       const refreshResult = await rawBaseQuery(
         {
           url: "/auth/refresh",
@@ -88,7 +116,7 @@ const baseQueryWithReauth: BaseQueryFn<
         // Refresh token expired or revoked — revoke local session
         api.dispatch(logout());
       }
-    } else {
+    } else if (!refreshToken?.startsWith("demo-refresh-")) {
       api.dispatch(logout());
     }
   }
@@ -99,6 +127,21 @@ const baseQueryWithReauth: BaseQueryFn<
 export const baseApi = createApi({
   reducerPath: "baseApi",
   baseQuery: baseQueryWithReauth,
-  tagTypes: ["Property", "Inspection", "Inquiry", "Auth"],
+  tagTypes: [
+    "Property",
+    "Inspection",
+    "Inquiry",
+    "Enquiry",
+    "Auth",
+    "UserProfile",
+    "CustomerDashboard",
+    "Favorite",
+    "Kyc",
+    "SavedSearch",
+    "Conversation",
+    "Message",
+    "Notification",
+    "AssignedAgent",
+  ],
   endpoints: () => ({}),
 });

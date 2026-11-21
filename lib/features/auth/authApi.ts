@@ -1,12 +1,17 @@
 import { baseApi } from "@/lib/api/baseApi";
 import {
   AuthResponse,
+  RegisterResponse,
   AuthUser,
   LoginPayload,
   RegisterPayload,
   AgentRegisterPayload,
+  VerifyEmailPayload,
+  ResendVerificationPayload,
   ForgotPasswordPayload,
   ResetPasswordPayload,
+  ChangePasswordPayload,
+  ActiveSessionsResponse,
   AuthTokens,
 } from "@/types/auth";
 import { setCredentials, logout as logoutAction } from "./authSlice";
@@ -30,25 +35,27 @@ export const authApi = baseApi.injectEndpoints({
       async onQueryStarted(credentials, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          dispatch(
-            setCredentials({
-              user: data.user,
-              tokens: data.tokens,
-              rememberMe: credentials.rememberMe,
-            })
-          );
+          if (data?.user && data?.tokens) {
+            dispatch(
+              setCredentials({
+                user: data.user,
+                tokens: data.tokens,
+                rememberMe: credentials.rememberMe,
+              })
+            );
+          }
         } catch {
-          // Failed requests handled by component try/catch
+          // Failed requests handled by hook try/catch
         }
       },
-      invalidatesTags: ["Auth"],
+      invalidatesTags: ["Auth", "CustomerDashboard", "UserProfile"],
     }),
 
     /**
      * POST /api/v1/auth/register
-     * Registers a new Customer account against NestJS backend.
+     * Registers a new Customer account (status: PENDING) and dispatches a 6-digit email verification code.
      */
-    register: builder.mutation<AuthResponse, RegisterPayload>({
+    register: builder.mutation<RegisterResponse, RegisterPayload>({
       query: (payload) => ({
         url: "/auth/register",
         method: "POST",
@@ -64,12 +71,14 @@ export const authApi = baseApi.injectEndpoints({
       async onQueryStarted(_payload, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          dispatch(
-            setCredentials({
-              user: data.user,
-              tokens: data.tokens,
-            })
-          );
+          if (data?.user && data?.tokens) {
+            dispatch(
+              setCredentials({
+                user: data.user,
+                tokens: data.tokens,
+              })
+            );
+          }
         } catch {}
       },
       invalidatesTags: ["Auth"],
@@ -77,9 +86,9 @@ export const authApi = baseApi.injectEndpoints({
 
     /**
      * POST /api/v1/auth/register (Role: AGENT)
-     * Registers a licensed real estate broker or agent against NestJS backend.
+     * Registers a licensed real estate broker or agent (status: PENDING) and dispatches a 6-digit email verification code.
      */
-    registerAgent: builder.mutation<AuthResponse, AgentRegisterPayload>({
+    registerAgent: builder.mutation<RegisterResponse, AgentRegisterPayload>({
       query: (payload) => ({
         url: "/auth/register",
         method: "POST",
@@ -95,18 +104,114 @@ export const authApi = baseApi.injectEndpoints({
       async onQueryStarted(payload, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          dispatch(
-            setCredentials({
-              user: {
-                ...data.user,
-                agencyName: payload.agencyName,
-              },
-              tokens: data.tokens,
-            })
-          );
+          if (data?.user && data?.tokens) {
+            dispatch(
+              setCredentials({
+                user: {
+                  ...data.user,
+                  agencyName: payload.agencyName,
+                },
+                tokens: data.tokens,
+              })
+            );
+          }
         } catch {}
       },
       invalidatesTags: ["Auth"],
+    }),
+
+    /**
+     * POST /api/v1/auth/verify-email
+     * Verifies 6-digit email code, activates account, and issues JWT access/refresh tokens.
+     */
+    verifyEmail: builder.mutation<AuthResponse, VerifyEmailPayload>({
+      query: (payload) => ({
+        url: "/auth/verify-email",
+        method: "POST",
+        body: {
+          email: payload.email.toLowerCase().trim(),
+          code: payload.code.trim(),
+        },
+      }),
+      async onQueryStarted(_payload, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data?.user && data?.tokens) {
+            dispatch(
+              setCredentials({
+                user: data.user,
+                tokens: data.tokens,
+                rememberMe: true,
+              })
+            );
+          }
+        } catch {}
+      },
+      invalidatesTags: ["Auth", "CustomerDashboard", "UserProfile"],
+    }),
+
+    /**
+     * POST /api/v1/auth/resend-verification
+     * Resends a fresh 6-digit email verification code to an unverified account.
+     */
+    resendVerification: builder.mutation<
+      { message: string },
+      ResendVerificationPayload
+    >({
+      query: (payload) => ({
+        url: "/auth/resend-verification",
+        method: "POST",
+        body: {
+          email: payload.email.toLowerCase().trim(),
+        },
+      }),
+    }),
+
+    /**
+     * POST /api/v1/auth/forgot-password
+     * Dispatches a password reset security code (e.g. NK-123456) to the user's email.
+     */
+    forgotPassword: builder.mutation<
+      { message: string },
+      ForgotPasswordPayload
+    >({
+      query: (payload) => ({
+        url: "/auth/forgot-password",
+        method: "POST",
+        body: {
+          email: payload.email.toLowerCase().trim(),
+        },
+      }),
+    }),
+
+    /**
+     * POST /api/v1/auth/reset-password
+     * Resets account password using the security token received in email.
+     */
+    resetPassword: builder.mutation<{ message: string }, ResetPasswordPayload>({
+      query: (payload) => ({
+        url: "/auth/reset-password",
+        method: "POST",
+        body: {
+          token: payload.token.trim(),
+          newPassword: payload.password,
+        },
+      }),
+    }),
+
+    /**
+     * PATCH /api/v1/auth/change-password
+     * Changes password for authenticated user (requires currentPassword verification).
+     */
+    changePassword: builder.mutation<
+      { message: string },
+      ChangePasswordPayload
+    >({
+      query: (body) => ({
+        url: "/auth/change-password",
+        method: "PATCH",
+        body,
+      }),
     }),
 
     /**
@@ -166,39 +271,39 @@ export const authApi = baseApi.injectEndpoints({
     }),
 
     /**
-     * Password recovery dispatch
+     * GET /api/v1/auth/sessions
+     * Lists all active login sessions / devices for authenticated user.
      */
-    forgotPassword: builder.mutation<
-      { success: boolean; message: string },
-      ForgotPasswordPayload
-    >({
-      queryFn: async (payload) => {
-        await new Promise((resolve) => setTimeout(resolve, 600));
-        return {
-          data: {
-            success: true,
-            message: `Password reset instructions dispatched to ${payload.email}`,
-          },
-        };
-      },
+    getActiveSessions: builder.query<ActiveSessionsResponse, void>({
+      query: () => "/auth/sessions",
+      providesTags: ["Auth"],
     }),
 
     /**
-     * Reset password confirmation
+     * DELETE /api/v1/auth/sessions/:sessionId
+     * Remotely revokes a specific active login session.
      */
-    resetPassword: builder.mutation<
-      { success: boolean; message: string },
-      ResetPasswordPayload
+    revokeSession: builder.mutation<{ message: string }, string>({
+      query: (sessionId) => ({
+        url: `/auth/sessions/${sessionId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Auth"],
+    }),
+
+    /**
+     * POST /api/v1/auth/revoke-other-sessions
+     * Revokes all other active sessions for authenticated user.
+     */
+    revokeOtherSessions: builder.mutation<
+      { message: string; revokedCount: number },
+      void
     >({
-      queryFn: async () => {
-        await new Promise((resolve) => setTimeout(resolve, 600));
-        return {
-          data: {
-            success: true,
-            message: "Password updated successfully. You may now log in.",
-          },
-        };
-      },
+      query: () => ({
+        url: "/auth/revoke-other-sessions",
+        method: "POST",
+      }),
+      invalidatesTags: ["Auth"],
     }),
   }),
 });
@@ -207,9 +312,15 @@ export const {
   useLoginMutation,
   useRegisterMutation,
   useRegisterAgentMutation,
+  useVerifyEmailMutation,
+  useResendVerificationMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+  useChangePasswordMutation,
   useGetMeQuery,
   useLogoutMutation,
   useRefreshTokenMutation,
-  useForgotPasswordMutation,
-  useResetPasswordMutation,
+  useGetActiveSessionsQuery,
+  useRevokeSessionMutation,
+  useRevokeOtherSessionsMutation,
 } = authApi;

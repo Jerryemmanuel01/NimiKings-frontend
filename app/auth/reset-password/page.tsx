@@ -2,7 +2,14 @@
 
 import React, { Suspense } from "react";
 import Link from "next/link";
-import { Lock, Eye, EyeOff, AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  KeyRound,
+} from "lucide-react";
 import { useResetPasswordForm } from "@/hooks/useResetPasswordForm";
 
 function ResetPasswordForm() {
@@ -33,7 +40,7 @@ function ResetPasswordForm() {
             Password Reset Complete
           </h2>
           <p className="text-xs sm:text-sm text-[#5A5651] max-w-sm mx-auto leading-relaxed">
-            Your credentials have been securely updated. Redirecting you to the portal login screen in a few seconds...
+            Your credentials have been securely updated and all previous sessions revoked. Redirecting you to sign in...
           </p>
           <div className="pt-2">
             <Link
@@ -55,7 +62,9 @@ function ResetPasswordForm() {
               Set New Password
             </h1>
             <p className="text-xs sm:text-sm text-[#5A5651] font-sans">
-              Enter your new account password below. Ensure it is at least 8 characters long.
+              Enter the security reset token sent to your email (e.g.{" "}
+              <code className="font-mono font-bold text-[#0A6033]">NK-123456</code>
+              ) and choose your new password.
             </p>
           </div>
 
@@ -67,13 +76,44 @@ function ResetPasswordForm() {
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* Security Token Input */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] font-sans">
+                  Security Reset Code / Token
+                </label>
+                <span className="text-[11px] text-[#9B9490]">
+                  From your email
+                </span>
+              </div>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-[#9B9490] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="NK-123456"
+                  {...register("token")}
+                  className={`w-full bg-[#FAF9F5] border rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm font-mono font-bold text-[#1C1916] focus:outline-none transition-colors ${
+                    errors.token
+                      ? "border-red-400"
+                      : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                  }`}
+                />
+              </div>
+              {errors.token && (
+                <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.token.message}
+                </span>
+              )}
+            </div>
+
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#5A5651] font-sans">
                   New Password
                 </label>
                 <span className="text-[11px] text-[#9B9490]">
-                  Min 8 chars, uppercase, lowercase, number & symbol
+                  Min 8 chars, upper, lower, number & symbol
                 </span>
               </div>
               <div className="relative">
@@ -82,7 +122,9 @@ function ResetPasswordForm() {
                   placeholder="••••••••"
                   {...register("password")}
                   className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
-                    errors.password ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                    errors.password
+                      ? "border-red-400"
+                      : "border-[#E8E4DC] focus:border-[#C9A84C]"
                   }`}
                 />
                 <button
@@ -90,7 +132,11 @@ function ResetPasswordForm() {
                   onClick={toggleShowPassword}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5651] hover:text-[#1C1916]"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
               {errors.password && (
@@ -111,7 +157,9 @@ function ResetPasswordForm() {
                   placeholder="••••••••"
                   {...register("confirmPassword")}
                   className={`w-full bg-[#FAF9F5] border rounded-xl px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#1C1916] focus:outline-none transition-colors ${
-                    errors.confirmPassword ? "border-red-400" : "border-[#E8E4DC] focus:border-[#C9A84C]"
+                    errors.confirmPassword
+                      ? "border-red-400"
+                      : "border-[#E8E4DC] focus:border-[#C9A84C]"
                   }`}
                 />
                 <button
@@ -119,7 +167,11 @@ function ResetPasswordForm() {
                   onClick={toggleShowConfirmPassword}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5651] hover:text-[#1C1916]"
                 >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
               </div>
               {errors.confirmPassword && (
@@ -135,13 +187,18 @@ function ResetPasswordForm() {
               disabled={isLoading}
               className="w-full mt-2 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#0A6033] hover:bg-[#147A43] text-white transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <span>{isLoading ? "Updating Credentials..." : "Update Password"}</span>
+              <span>
+                {isLoading ? "Updating Credentials..." : "Update Password"}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <div className="mt-7 pt-6 border-t border-[#E8E4DC] text-center">
-            <Link href="/auth/login" className="text-xs font-semibold text-[#5A5651] hover:text-[#0A6033]">
+            <Link
+              href="/auth/login"
+              className="text-xs font-semibold text-[#5A5651] hover:text-[#0A6033]"
+            >
               Cancel and Return to Sign In
             </Link>
           </div>

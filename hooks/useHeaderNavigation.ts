@@ -51,6 +51,12 @@ export function useHeaderNavigation(): HeaderNavigation {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Ensure every route change restores scroll position to the very top immediately
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (mobileMenuOpen) {

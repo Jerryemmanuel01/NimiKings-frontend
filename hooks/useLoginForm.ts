@@ -24,6 +24,7 @@ export interface UseLoginFormReturn {
   setShowPassword: (show: boolean) => void;
   toggleShowPassword: () => void;
   loginError: string | null;
+  unverifiedEmail: string | null;
   isLoading: boolean;
   onSubmit: (data: LoginFormData) => Promise<void>;
   setDemoPersona: (role: "customer" | "agent" | "admin") => void;
@@ -32,7 +33,7 @@ export interface UseLoginFormReturn {
 
 /**
  * Custom hook encapsulating login form state, validation, RTK Query mutation,
- * and routing. Keeps the login page component purely presentational.
+ * unverified email detection, and routing.
  */
 export function useLoginForm(): UseLoginFormReturn {
   const router = useRouter();
@@ -40,6 +41,7 @@ export function useLoginForm(): UseLoginFormReturn {
   const [login, { isLoading }] = useLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -55,6 +57,7 @@ export function useLoginForm(): UseLoginFormReturn {
 
   const onSubmit = async (data: LoginFormData) => {
     setLoginError(null);
+    setUnverifiedEmail(null);
     try {
       const res = await login({
         email: data.email,
@@ -64,7 +67,7 @@ export function useLoginForm(): UseLoginFormReturn {
 
       const userRole = (res.user.roles[0] || "CUSTOMER") as RoleType;
 
-      if (userRole === "ADMIN") {
+      if (userRole === "ADMIN" || userRole === "SUPER_ADMIN") {
         router.push("/dashboard/admin");
       } else if (userRole === "AGENT") {
         router.push("/dashboard/agent");
@@ -77,7 +80,16 @@ export function useLoginForm(): UseLoginFormReturn {
         : err?.data?.message ||
           err?.message ||
           "Invalid credentials. Please verify your email and password.";
+
       setLoginError(msg);
+
+      if (
+        typeof msg === "string" &&
+        (msg.toLowerCase().includes("not been verified") ||
+          msg.toLowerCase().includes("verification code"))
+      ) {
+        setUnverifiedEmail(data.email.toLowerCase().trim());
+      }
     }
   };
 
@@ -147,6 +159,7 @@ export function useLoginForm(): UseLoginFormReturn {
     setShowPassword,
     toggleShowPassword,
     loginError,
+    unverifiedEmail,
     isLoading,
     onSubmit,
     setDemoPersona,

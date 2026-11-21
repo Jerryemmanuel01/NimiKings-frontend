@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -25,6 +25,7 @@
   --color-text-muted: #9B9490;
 
   --font-serif-display: 'DM Serif Display', Georgia, serif;
+  --font-dashboard-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
 }
 
 @layer base {
@@ -55,6 +56,7 @@
 
     /* Fonts */
     --font-heading: 'DM Serif Display', Georgia, serif;
+    --font-dashboard-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
@@ -99,11 +101,35 @@
     color: var(--text-secondary);
     line-height: 1.78;
   }
+
+  /* Dashboard Executive Typography Scope (Plus Jakarta Sans for Headings, Inter for Body) */
+  .dashboard-typography {
+    --font-heading: var(--font-dashboard-heading);
+    font-family: var(--font-sans);
+  }
+
+  .dashboard-typography h1,
+  .dashboard-typography h2,
+  .dashboard-typography h3,
+  .dashboard-typography h4,
+  .dashboard-typography h5,
+  .dashboard-typography .font-serif-display,
+  .dashboard-typography .font-heading {
+    font-family: var(--font-dashboard-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
 }
 
 /* Custom Typography & Utility Classes */
 .font-serif-display {
   font-family: var(--font-heading);
+}
+
+.font-dashboard-heading {
+  font-family: var(--font-dashboard-heading);
+  letter-spacing: -0.02em;
 }
 
 .logo-accent {
@@ -258,17 +284,33 @@
   will-change: transform, background-position;
 }
 
-/* Scrollbar */
-/* ::-webkit-scrollbar {
-  width: 8px;
+/* Scrollbar Utilities */
+.sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 168, 76, 0.35) rgba(255, 255, 255, 0.04);
 }
-::-webkit-scrollbar-track {
-  background: #FFFFFF;
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
-::-webkit-scrollbar-thumb {
-  background: #D4CEBC;
-  border-radius: 4px;
+
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 9999px;
+  margin-block: 6px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #C9A84C;
-} */
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(201, 168, 76, 0.35);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(201, 168, 76, 0.6);
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gold);
+}

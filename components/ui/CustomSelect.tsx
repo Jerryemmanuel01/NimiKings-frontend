@@ -19,6 +19,8 @@ interface CustomSelectProps {
   id?: string;
   className?: string;
   error?: string;
+  compact?: boolean;
+  dropUp?: boolean;
 }
 
 export function CustomSelect({
@@ -30,6 +32,8 @@ export function CustomSelect({
   id,
   className = "",
   error,
+  compact = false,
+  dropUp = false,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,11 +71,14 @@ export function CustomSelect({
   };
 
   return (
-    <div className={`relative flex flex-col gap-1.5 ${className}`} ref={containerRef}>
+    <div
+      className={`relative flex flex-col gap-1.5 ${className}`}
+      ref={containerRef}
+    >
       {label && (
         <span
           id={id ? `${id}-label` : undefined}
-          className="text-xs font-bold uppercase tracking-wider text-[#9B9490] select-none"
+          className="text-xs font-bold text-text-primary select-none"
         >
           {label}
         </span>
@@ -85,21 +92,31 @@ export function CustomSelect({
         aria-expanded={isOpen}
         aria-labelledby={id && label ? `${id}-label ${id}` : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF9F5] border text-left text-xs sm:text-sm font-sans rounded-xl transition-all duration-200 outline-none ${
-          error ? "border-red-400 bg-red-50/10" : ""
-        } ${
+        className={`w-full flex items-center justify-between gap-2 bg-surface border text-left font-sans transition-all duration-200 outline-none ${
+          compact
+            ? "px-2.5 py-1 text-xs rounded-lg"
+            : "px-3.5 py-2.5 text-xs rounded-xl"
+        } ${error ? "border-red-400 bg-red-50/10" : ""} ${
           isOpen
-            ? "border-[#C9A84C] bg-white ring-2 ring-[#C9A84C]/20 shadow-sm"
-            : "border-[#E8E4DC] hover:border-[#D4CEBC] hover:bg-white text-[#1C1916]"
+            ? "border-green bg-white ring-2 ring-green/15 shadow-xs"
+            : "border-border-light hover:border-green/40 hover:bg-white text-text-primary"
         }`}
       >
-        <span className="truncate font-medium text-[#1C1916]">
+        <span
+          className={`truncate ${
+            selectedOption
+              ? "font-semibold text-text-primary"
+              : "font-medium text-text-muted"
+          }`}
+        >
           {selectedOption ? selectedOption.label : placeholder}
         </span>
 
         <ChevronDown
-          className={`w-4 h-4 text-[#9B9490] shrink-0 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-[#0A6033]" : ""
+          className={`${
+            compact ? "w-3.5 h-3.5" : "w-4 h-4"
+          } text-text-muted shrink-0 transition-transform duration-200 ${
+            isOpen ? "rotate-180 text-green" : ""
           }`}
         />
       </button>
@@ -108,13 +125,15 @@ export function CustomSelect({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 4, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            initial={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: dropUp ? -4 : 4, scale: 1 }}
+            exit={{ opacity: 0, y: dropUp ? 4 : -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
             role="listbox"
             tabIndex={-1}
-            className="absolute top-full left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto bg-white border border-[#E8E4DC] rounded-xl shadow-xl py-1.5 focus:outline-none"
+            className={`absolute left-0 right-0 z-50 max-h-56 overflow-y-auto bg-white border border-border-light rounded-xl shadow-xl py-1 focus:outline-none ${
+              dropUp ? "bottom-full mb-1" : "top-full mt-1"
+            } ${compact ? "min-w-[72px]" : ""}`}
           >
             {options.map((option) => {
               const isSelected = option.value === value;
@@ -125,22 +144,24 @@ export function CustomSelect({
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => handleSelect(option.value)}
-                  className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs sm:text-sm font-sans text-left transition-colors ${
+                  className={`w-full flex items-center justify-between gap-2 text-xs font-sans text-left transition-colors ${
+                    compact ? "px-2.5 py-1.5" : "px-3.5 py-2.5"
+                  } ${
                     isSelected
-                      ? "bg-[#0A6033]/8 text-[#0A6033] font-semibold"
-                      : "text-[#5A5651] hover:text-[#1C1916] hover:bg-[#FAF9F5]"
+                      ? "bg-green/10 text-green font-bold"
+                      : "text-text-secondary hover:text-text-primary hover:bg-surface"
                   }`}
                 >
                   <span className="truncate">{option.label}</span>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {option.badge && (
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#FAF9F5] border border-[#E8E4DC] text-[#9B9490]">
+                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-surface border border-border-light text-text-muted">
                         {option.badge}
                       </span>
                     )}
                     {isSelected && (
-                      <Check className="w-4 h-4 text-[#0A6033]" />
+                      <Check className="w-3.5 h-3.5 text-green shrink-0" />
                     )}
                   </div>
                 </button>
@@ -151,9 +172,7 @@ export function CustomSelect({
       </AnimatePresence>
 
       {error && (
-        <span className="text-[11px] text-red-500 font-medium">
-          {error}
-        </span>
+        <span className="text-[11px] text-red-500 font-medium">{error}</span>
       )}
     </div>
   );

@@ -72,7 +72,7 @@ export function useSignupForm(): UseSignupFormReturn {
   const onSubmit = async (data: SignupFormData) => {
     setErrorMessage(null);
     try {
-      await registerUser({
+      const res = await registerUser({
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
@@ -82,7 +82,15 @@ export function useSignupForm(): UseSignupFormReturn {
         termsAccepted: true,
       }).unwrap();
 
-      router.push("/dashboard/customer");
+      if (res?.tokens) {
+        router.push("/dashboard/customer");
+      } else {
+        router.push(
+          `/auth/verify-email?email=${encodeURIComponent(
+            data.email.toLowerCase().trim()
+          )}`
+        );
+      }
     } catch (err: any) {
       const msg = Array.isArray(err?.data?.message)
         ? err.data.message.join(". ")
