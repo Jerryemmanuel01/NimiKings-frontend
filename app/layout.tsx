@@ -19,8 +19,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="overflow-x-hidden max-w-full">
-      <body className="bg-white text-[#1C1916] antialiased flex flex-col min-h-screen max-w-full overflow-x-hidden selection:bg-[#C9A84C] selection:text-[#070D1F]">
+    <html lang="en" className="overflow-x-hidden max-w-full" suppressHydrationWarning>
+      <body
+        suppressHydrationWarning
+        className="bg-white text-[#1C1916] antialiased flex flex-col min-h-screen max-w-full overflow-x-hidden selection:bg-[#C9A84C] selection:text-[#070D1F]"
+      >
         <StoreProvider>
           <Preloader />
           <Header />
