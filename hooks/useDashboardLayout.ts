@@ -32,6 +32,7 @@ import {
   Receipt,
   Award,
   UserCheck,
+  Video,
 } from "lucide-react";
 
 export interface DashboardNavItem {
@@ -371,6 +372,14 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
         group: "Portfolio & Acquisition",
       },
       {
+        name: "Property Surveillance",
+        href: "/dashboard/customer/surveillance",
+        icon: Video,
+        group: "Portfolio & Acquisition",
+        badge: "Live",
+        badgeTone: "emerald",
+      },
+      {
         name: "Transactions & Receipts",
         href: "/dashboard/customer/transactions",
         icon: Receipt,
@@ -448,6 +457,8 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
       return "Saved Portfolio & Watchlist";
     if (pathname.startsWith("/dashboard/customer/saved-searches"))
       return "Saved Searches & Market Alerts";
+    if (pathname.startsWith("/dashboard/customer/surveillance"))
+      return "Live Property CCTV Surveillance";
     if (pathname.startsWith("/dashboard/customer/messages"))
       return "Advisory & Consultant Desk";
     if (pathname.startsWith("/dashboard/customer/kyc"))
