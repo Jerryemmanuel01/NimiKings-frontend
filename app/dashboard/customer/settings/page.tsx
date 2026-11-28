@@ -25,6 +25,7 @@ import {
   useCustomerSettings,
   SettingsSectionTab,
 } from "@/hooks/useCustomerSettings";
+import { AvatarUpload } from "@/components/ui/AvatarUpload";
 
 export default function CustomerSettingsPage() {
   const {
@@ -91,6 +92,13 @@ export default function CustomerSettingsPage() {
     feedback,
     clearFeedback,
   } = useCustomerSettings();
+
+  const userInitials =
+    firstName && lastName
+      ? `${firstName[0]}${lastName[0]}`.toUpperCase()
+      : profile?.firstName && profile?.lastName
+      ? `${profile.firstName[0]}${profile.lastName[0]}`.toUpperCase()
+      : "NK";
 
   return (
     <div className="space-y-6">
@@ -179,7 +187,17 @@ export default function CustomerSettingsPage() {
               {isLoading ? (
                 <div className="h-80 animate-pulse bg-surface rounded-xl" />
               ) : (
-                <form onSubmit={handleSaveProfile} className="space-y-5">
+                <form onSubmit={handleSaveProfile} className="space-y-6">
+                  {/* Photo / Avatar Upload Section */}
+                  <div className="p-4 rounded-xl bg-surface border border-border-light">
+                    <AvatarUpload
+                      value={profileImage}
+                      onChange={setProfileImage}
+                      userInitials={userInitials}
+                      folder="nimi_kings/avatars"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-text-primary mb-1.5">
@@ -247,33 +265,18 @@ export default function CustomerSettingsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-text-primary mb-1.5">
-                        Occupation / Profession
-                      </label>
-                      <div className="relative">
-                        <Briefcase className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={occupation}
-                          onChange={(e) => setOccupation(e.target.value)}
-                          placeholder="e.g. Corporate Executive / Investor"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-border-light text-xs text-text-primary focus:outline-none focus:border-green"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-text-primary mb-1.5">
-                        Avatar Image URL (Optional)
-                      </label>
+                  <div>
+                    <label className="block text-xs font-bold text-text-primary mb-1.5">
+                      Occupation / Profession
+                    </label>
+                    <div className="relative">
+                      <Briefcase className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
-                        type="url"
-                        value={profileImage}
-                        onChange={(e) => setProfileImage(e.target.value)}
-                        placeholder="https://cdn.nimikingsltd.com/avatars/user.jpg"
-                        className="w-full px-4 py-2.5 rounded-xl bg-surface border border-border-light text-xs text-text-primary focus:outline-none focus:border-green"
+                        type="text"
+                        value={occupation}
+                        onChange={(e) => setOccupation(e.target.value)}
+                        placeholder="e.g. Corporate Executive / Real Estate Investor"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-border-light text-xs text-text-primary focus:outline-none focus:border-green"
                       />
                     </div>
                   </div>

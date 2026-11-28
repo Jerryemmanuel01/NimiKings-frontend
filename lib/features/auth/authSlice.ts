@@ -97,6 +97,18 @@ export const authSlice = createSlice({
         }
       }
     },
+    updateUser: (state, action: PayloadAction<Partial<AuthUser>>) => {
+      if (state.user) {
+        state.user = { ...state.user, ...action.payload };
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem("nk_user", JSON.stringify(state.user));
+          } catch {
+            // Ignore
+          }
+        }
+      }
+    },
     logout: (state) => {
       state.user = null;
       state.accessToken = null;
@@ -118,5 +130,6 @@ export const authSlice = createSlice({
   },
 });
 
-export const { setCredentials, setSelectedRole, logout } = authSlice.actions;
+export const { setCredentials, setSelectedRole, updateUser, logout } =
+  authSlice.actions;
 export default authSlice.reducer;

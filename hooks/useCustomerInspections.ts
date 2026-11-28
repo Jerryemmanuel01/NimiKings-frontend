@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   useGetMyInspectionsQuery,
   useGetFavoritesQuery,
@@ -59,6 +59,9 @@ export function useCustomerInspections() {
   const [searchTerm, setSearchTerm] = useState("");
 
   // Modal states
+  const [viewReportTarget, setViewReportTarget] =
+    useState<CustomerInspectionRecord | null>(null);
+
   const [rescheduleTarget, setRescheduleTarget] =
     useState<CustomerInspectionRecord | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState("");
@@ -74,6 +77,18 @@ export function useCustomerInspections() {
   const [newBookingDate, setNewBookingDate] = useState("");
   const [newBookingLocation, setNewBookingLocation] = useState("");
   const [newBookingNotes, setNewBookingNotes] = useState("");
+
+  // Auto-detect propertyId in URL params (e.g. from Saved Searches, Favorites, or Market Explore)
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const propId = params.get("propertyId");
+      if (propId) {
+        setNewBookingPropertyId(propId);
+        setIsNewBookingOpen(true);
+      }
+    }
+  }, []);
 
   // Page-level banner message (for background actions or post-modal success)
   const [actionMessage, setActionMessage] = useState<{
@@ -225,6 +240,14 @@ export function useCustomerInspections() {
   const closeNewBookingModal = () => {
     setModalError(null);
     setIsNewBookingOpen(false);
+  };
+
+  const openReportModal = (record: CustomerInspectionRecord) => {
+    setViewReportTarget(record);
+  };
+
+  const closeReportModal = () => {
+    setViewReportTarget(null);
   };
 
   const openRescheduleModal = (record: CustomerInspectionRecord) => {
@@ -390,6 +413,10 @@ export function useCustomerInspections() {
     closeRescheduleModal,
     handleRescheduleSubmit,
     isRescheduling,
+    // Report Viewer
+    viewReportTarget,
+    openReportModal,
+    closeReportModal,
     // Feedback
     feedbackTarget,
     rating,

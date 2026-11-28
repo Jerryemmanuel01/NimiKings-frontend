@@ -7,6 +7,12 @@ import {
   TitleType,
   InspectionBookingPayload,
   PropertyInquiryPayload,
+  CreatePropertyPayload,
+  UpdatePropertyPayload,
+  CreatePropertyListingPayload,
+  UpdatePropertyListingPayload,
+  AddPropertyMediaPayload,
+  FeatureItem,
 } from "@/types/property";
 import { initialProperties } from "@/lib/mockData/properties";
 
@@ -371,6 +377,98 @@ export const propertiesApi = baseApi.injectEndpoints({
       },
       invalidatesTags: ["Inquiry", "Enquiry", "CustomerDashboard"],
     }),
+
+    // ==========================================
+    // PROPERTY AUTHORING & MANAGEMENT MUTATIONS
+    // ==========================================
+    getAllFeatures: builder.query<FeatureItem[], void>({
+      query: () => "/properties/features/all",
+    }),
+
+    createProperty: builder.mutation<any, CreatePropertyPayload>({
+      query: (body) => ({
+        url: "/properties",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty", "AdminDashboard"],
+    }),
+
+    updateProperty: builder.mutation<any, { id: string; body: UpdatePropertyPayload }>({
+      query: ({ id, body }) => ({
+        url: `/properties/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty"],
+    }),
+
+    deleteProperty: builder.mutation<{ message: string }, string>({
+      query: (id) => ({
+        url: `/properties/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty", "AdminDashboard"],
+    }),
+
+    createPropertyListing: builder.mutation<
+      any,
+      { propertyId: string; body: CreatePropertyListingPayload }
+    >({
+      query: ({ propertyId, body }) => ({
+        url: `/properties/${propertyId}/listings`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty"],
+    }),
+
+    updatePropertyListingDetails: builder.mutation<
+      any,
+      { propertyId: string; listingId: string; body: UpdatePropertyListingPayload }
+    >({
+      query: ({ propertyId, listingId, body }) => ({
+        url: `/properties/${propertyId}/listings/${listingId}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty"],
+    }),
+
+    addPropertyMedia: builder.mutation<
+      any,
+      { propertyId: string; body: AddPropertyMediaPayload }
+    >({
+      query: ({ propertyId, body }) => ({
+        url: `/properties/${propertyId}/media`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty"],
+    }),
+
+    removePropertyMedia: builder.mutation<
+      { message: string },
+      { propertyId: string; mediaId: string }
+    >({
+      query: ({ propertyId, mediaId }) => ({
+        url: `/properties/${propertyId}/media/${mediaId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty"],
+    }),
+
+    assignPropertyFeatures: builder.mutation<
+      any,
+      { propertyId: string; features: string[] }
+    >({
+      query: ({ propertyId, features }) => ({
+        url: `/properties/${propertyId}/features`,
+        method: "POST",
+        body: { features },
+      }),
+      invalidatesTags: ["Property", "AdminProperty", "AgentProperty"],
+    }),
   }),
 });
 
@@ -380,4 +478,13 @@ export const {
   useGetFeaturedPropertiesQuery,
   useBookInspectionMutation,
   useSubmitPropertyInquiryMutation,
+  useGetAllFeaturesQuery,
+  useCreatePropertyMutation,
+  useUpdatePropertyMutation,
+  useDeletePropertyMutation,
+  useCreatePropertyListingMutation,
+  useUpdatePropertyListingDetailsMutation,
+  useAddPropertyMediaMutation,
+  useRemovePropertyMediaMutation,
+  useAssignPropertyFeaturesMutation,
 } = propertiesApi;

@@ -19,6 +19,7 @@ import {
   CheckCheck,
   Trash2,
   Sparkles,
+  ArrowRight,
 } from "lucide-react";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 
@@ -213,8 +214,16 @@ export default function DashboardLayout({
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-gold text-text-primary flex items-center justify-center font-bold text-xs shadow-md ring-2 ring-gold/30 shrink-0">
-                  {userInitials}
+                <div className="w-9 h-9 rounded-xl bg-gold text-text-primary flex items-center justify-center font-bold text-xs shadow-md ring-2 ring-gold/30 shrink-0 overflow-hidden">
+                  {user?.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={`${user.firstName} ${user.lastName}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    userInitials
+                  )}
                 </div>
                 {!isSidebarCollapsed && (
                   <div className="min-w-0 flex-1">
@@ -546,6 +555,17 @@ export default function DashboardLayout({
                         })
                       )}
                     </div>
+
+                    <div className="p-3 border-t border-border-light bg-surface text-center">
+                      <Link
+                        href="/dashboard/customer/notifications"
+                        onClick={closeNotifications}
+                        className="text-xs font-bold text-green hover:underline flex items-center justify-center gap-1.5"
+                      >
+                        <span>Open Notifications Center</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </>
               )}
@@ -562,8 +582,16 @@ export default function DashboardLayout({
               }
               className="hidden sm:flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-xl hover:bg-surface border border-transparent hover:border-border-light transition-all"
             >
-              <div className="w-8 h-8 rounded-lg bg-green text-gold flex items-center justify-center font-bold text-xs border border-gold/30">
-                {userInitials}
+              <div className="w-8 h-8 rounded-lg bg-green text-gold flex items-center justify-center font-bold text-xs border border-gold/30 overflow-hidden">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={`${user.firstName} ${user.lastName}`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  userInitials
+                )}
               </div>
               <div className="text-left">
                 <span className="block text-xs font-bold text-text-primary leading-none">

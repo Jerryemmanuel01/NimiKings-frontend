@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   useGetMyEnquiriesQuery,
@@ -8,6 +8,7 @@ import {
   useGetBackendPropertiesQuery,
   useCreateCustomerEnquiryMutation,
   useGetOrCreateConversationMutation,
+  useGetPropertyPublicVerificationQuery,
 } from "@/lib/features/customer/customerApi";
 import { CustomerEnquiryRecord, EnquiryType } from "@/types/customer";
 
@@ -48,6 +49,18 @@ export function useCustomerEnquiries() {
     useState<EnquiryType>("GENERAL_ENQUIRY");
   const [message, setMessage] = useState("");
 
+  // Auto-detect propertyId in URL params (e.g. from Saved Searches, Favorites, or Market Explore)
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const propId = params.get("propertyId");
+      if (propId) {
+        setPropertyId(propId);
+        setIsNewModalOpen(true);
+      }
+    }
+  }, []);
+
   // Page-level success/action banner
   const [actionMessage, setActionMessage] = useState<{
     type: "success" | "error";
@@ -70,6 +83,12 @@ export function useCustomerEnquiries() {
   const { data: backendPropertiesData } = useGetBackendPropertiesQuery({
     limit: 50,
   });
+
+  const selectedPropertyId = selectedEnquiry?.propertyId || "";
+  const { data: verificationData, isLoading: isLoadingVerification } =
+    useGetPropertyPublicVerificationQuery(selectedPropertyId, {
+      skip: !selectedPropertyId,
+    });
 
   const savedProperties = useMemo(
     () =>
@@ -237,6 +256,8 @@ export function useCustomerEnquiries() {
     setSearchTerm,
     selectedEnquiry,
     setSelectedEnquiry,
+    verificationData,
+    isLoadingVerification,
     isLoading,
     isFetching,
     refetch,

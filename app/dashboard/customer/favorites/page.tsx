@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -18,10 +18,21 @@ import {
   AlertCircle,
   X,
   RefreshCw,
+  FileCheck,
 } from "lucide-react";
 import { useCustomerFavorites } from "@/hooks/useCustomerFavorites";
+import { CadastralVerificationModal } from "@/components/ui/CadastralVerificationModal";
+import { DateTimeScheduler } from "@/components/ui/DateTimeScheduler";
 
 export default function CustomerFavoritesPage() {
+  const [selectedVerificationProperty, setSelectedVerificationProperty] =
+    useState<{
+      id: string;
+      title: string;
+      code: string;
+      location: string;
+    } | null>(null);
+
   const {
     favorites,
     totalCount,
@@ -216,10 +227,23 @@ export default function CustomerFavoritesPage() {
                     </div>
 
                     {p.verification?.status === "VERIFIED" && (
-                      <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-green/95 text-gold-light border border-gold/40 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedVerificationProperty({
+                            id: p.id,
+                            title: p.title,
+                            code: p.propertyCode,
+                            location: `${p.address}, ${p.city}, ${p.state}`,
+                          });
+                        }}
+                        className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-green/95 text-gold-light border border-gold/40 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1 hover:scale-105 transition-transform shadow-xs cursor-pointer"
+                        title="Click to inspect Cadastral Title & Legal Ledger"
+                      >
                         <ShieldCheck className="w-3 h-3" />
                         <span>Verified Title</span>
-                      </div>
+                      </button>
                     )}
                   </div>
 
@@ -283,17 +307,45 @@ export default function CustomerFavoritesPage() {
                         </strong>
                       </div>
 
-                      {p.verification?.riskLevel && (
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-surface border border-border-light text-text-secondary">
-                          {p.verification.riskLevel} RISK
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedVerificationProperty({
+                            id: p.id,
+                            title: p.title,
+                            code: p.propertyCode,
+                            location: `${p.address}, ${p.city}, ${p.state}`,
+                          })
+                        }
+                        className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-surface border border-border-light hover:border-gold/50 text-text-secondary hover:text-green transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Inspect Cadastral Title & Legal Ledger"
+                      >
+                        <ShieldCheck className="w-3 h-3 text-gold" />
+                        <span>{p.verification?.riskLevel || "LOW"} RISK</span>
+                      </button>
                     </div>
                   </div>
                 </div>
 
                 {/* Action Footer */}
                 <div className="px-5 pb-5 pt-0 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedVerificationProperty({
+                        id: p.id,
+                        title: p.title,
+                        code: p.propertyCode,
+                        location: `${p.address}, ${p.city}, ${p.state}`,
+                      })
+                    }
+                    className="py-2.5 px-3 rounded-xl border border-border-light bg-surface hover:bg-gold/15 text-gold hover:border-gold/40 transition-colors flex items-center justify-center gap-1.5"
+                    title="Inspect Statutory Title & Cadastral Ledger"
+                  >
+                    <FileCheck className="w-3.5 h-3.5 text-green" />
+                    <span className="text-xs font-bold text-text-primary hidden sm:inline">Title Ledger</span>
+                  </button>
+
                   <button
                     onClick={() => setQuickInspectItem(fav)}
                     className="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-green hover:bg-green-light text-white transition-colors flex items-center justify-center gap-1.5"
@@ -341,18 +393,11 @@ export default function CustomerFavoritesPage() {
             </div>
 
             <form onSubmit={handleBookQuickInspection} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-text-primary mb-1.5">
-                  Preferred Date & Time *
-                </label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={inspectDate}
-                  onChange={(e) => setInspectDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-light bg-surface text-xs text-text-primary focus:outline-none focus:border-green"
-                />
-              </div>
+              <DateTimeScheduler
+                label="Preferred Date & Time *"
+                value={inspectDate}
+                onChange={setInspectDate}
+              />
 
               <div>
                 <label className="block text-xs font-bold text-text-primary mb-1.5">
@@ -377,7 +422,7 @@ export default function CustomerFavoritesPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={isBookingInspection}
+                  disabled={isBookingInspection || !inspectDate}
                   className="px-5 py-2 rounded-xl text-xs font-bold bg-green text-white hover:bg-green-light disabled:opacity-50"
                 >
                   {isBookingInspection ? "Scheduling..." : "Confirm Visit"}
@@ -387,6 +432,23 @@ export default function CustomerFavoritesPage() {
           </div>
         </div>
       )}
+
+      {/* ======================================================== */}
+      {/* CADASTRAL TITLE & LEGAL VERIFICATION DOSSIER MODAL       */}
+      {/* ======================================================== */}
+      <CadastralVerificationModal
+        propertyId={selectedVerificationProperty?.id || null}
+        propertyTitle={selectedVerificationProperty?.title}
+        propertyCode={selectedVerificationProperty?.code}
+        propertyLocation={selectedVerificationProperty?.location}
+        onClose={() => setSelectedVerificationProperty(null)}
+        onBookInspection={(propId) => {
+          const match = favorites.find((f) => f.property?.id === propId);
+          if (match) {
+            setQuickInspectItem(match);
+          }
+        }}
+      />
     </div>
   );
 }

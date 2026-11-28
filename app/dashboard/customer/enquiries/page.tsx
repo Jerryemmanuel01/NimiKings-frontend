@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -17,6 +17,8 @@ import {
   Eye,
   Building2,
   Bookmark,
+  ShieldCheck,
+  FileCheck,
 } from "lucide-react";
 import {
   useCustomerEnquiries,
@@ -24,6 +26,7 @@ import {
 } from "@/hooks/useCustomerEnquiries";
 import { EnquiryType } from "@/types/customer";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { CadastralVerificationModal } from "@/components/ui/CadastralVerificationModal";
 
 const ENQUIRY_TYPE_OPTIONS: { value: EnquiryType; label: string; badge?: string }[] = [
   {
@@ -54,6 +57,8 @@ const ENQUIRY_TYPE_OPTIONS: { value: EnquiryType; label: string; badge?: string 
 ];
 
 export default function CustomerEnquiriesPage() {
+  const [isCadastralModalOpen, setIsCadastralModalOpen] = useState(false);
+
   const {
     enquiries,
     savedProperties,
@@ -65,6 +70,8 @@ export default function CustomerEnquiriesPage() {
     setSearchTerm,
     selectedEnquiry,
     setSelectedEnquiry,
+    verificationData,
+    isLoadingVerification,
     isLoading,
     isFetching,
     refetch,
@@ -223,16 +230,26 @@ export default function CustomerEnquiriesPage() {
       ) : (
         <div className="bg-white border border-border-light rounded-2xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="min-w-[1050px] w-full text-left text-xs">
               <thead className="bg-surface border-b border-border-light text-text-secondary uppercase font-bold text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3.5 px-5">Property & Location</th>
-                  <th className="py-3.5 px-4">Category</th>
-                  <th className="py-3.5 px-4">Enquiry Brief</th>
-                  <th className="py-3.5 px-4">Assigned Consultant</th>
-                  <th className="py-3.5 px-4">Pipeline Stage</th>
-                  <th className="py-3.5 px-4">Submitted</th>
-                  <th className="py-3.5 px-5 text-right">Actions</th>
+                  <th className="py-3.5 px-6 min-w-[320px] w-[35%]">
+                    Property & Location
+                  </th>
+                  <th className="py-3.5 px-4 w-36 whitespace-nowrap">Category</th>
+                  <th className="py-3.5 px-4 min-w-[200px] w-[25%]">
+                    Enquiry Brief
+                  </th>
+                  <th className="py-3.5 px-4 w-44 whitespace-nowrap">
+                    Assigned Consultant
+                  </th>
+                  <th className="py-3.5 px-4 w-32 whitespace-nowrap">
+                    Pipeline Stage
+                  </th>
+                  <th className="py-3.5 px-4 w-28 whitespace-nowrap">Submitted</th>
+                  <th className="py-3.5 px-6 text-right w-24 whitespace-nowrap">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-bg-elevated">
@@ -241,16 +258,19 @@ export default function CustomerEnquiriesPage() {
                     key={item.id}
                     className="hover:bg-surface transition-colors"
                   >
-                    <td className="py-4 px-5">
+                    <td className="py-4 px-6 min-w-[320px]">
                       <span className="inline-block font-mono text-[10px] font-bold text-green bg-green/10 px-2 py-0.5 rounded mb-1">
                         {item.property?.propertyCode || "NK-PROP"}
                       </span>
-                      <div className="font-serif-display text-sm text-text-primary">
+                      <div className="font-serif-display text-sm font-semibold text-text-primary leading-snug">
                         {item.property?.title}
                       </div>
-                      <div className="text-[11px] text-text-secondary flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-3 h-3 text-gold" />
+                      <div className="text-[11px] text-text-secondary flex items-center gap-1.5 mt-1 leading-relaxed">
+                        <MapPin className="w-3.5 h-3.5 text-gold shrink-0" />
                         <span>
+                          {item.property?.address
+                            ? `${item.property.address}, `
+                            : ""}
                           {item.property?.city}, {item.property?.state}
                         </span>
                       </div>
@@ -408,6 +428,78 @@ export default function CustomerEnquiriesPage() {
                     <div className="p-4 rounded-xl bg-surface border border-border-light text-xs text-text-primary leading-relaxed whitespace-pre-wrap">
                       {selectedEnquiry.message}
                     </div>
+                  </div>
+
+                  {/* Cadastral Title & Land Registry Status Section */}
+                  <div className="p-4 rounded-xl border border-border-light bg-surface space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-green flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-gold" />
+                        <span>Cadastral Title & Land Registry Status</span>
+                      </span>
+                      {verificationData?.verificationStatus && (
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            verificationData.verificationStatus === "VERIFIED"
+                              ? "bg-green/10 text-green border border-green/20"
+                              : "bg-amber-100 text-amber-800 border border-amber-300"
+                          }`}
+                        >
+                          {verificationData.verificationStatus}
+                        </span>
+                      )}
+                    </div>
+
+                    {isLoadingVerification ? (
+                      <p className="text-[11px] text-text-muted">
+                        Checking verified title registry archives...
+                      </p>
+                    ) : verificationData ? (
+                      <div className="space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-text-secondary">
+                            Statutory Due Diligence Risk:
+                          </span>
+                          <span className="font-bold text-green">
+                            {verificationData.riskLevel || "LOW"} RISK
+                          </span>
+                        </div>
+                        {verificationData.verifiedDocuments?.length > 0 && (
+                          <div className="pt-2 border-t border-border-light space-y-1">
+                            <span className="text-[10px] text-text-muted block font-semibold">
+                              Certified Title Instruments on Archive:
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {verificationData.verifiedDocuments.map(
+                                (doc: any, i: number) => (
+                                  <span
+                                    key={i}
+                                    className="px-2 py-0.5 rounded-md bg-white border border-border-light text-[10px] font-semibold text-text-primary"
+                                  >
+                                    {doc.type?.replace(/_/g, " ") || doc.documentType?.replace(/_/g, " ")}
+                                  </span>
+                                )
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setIsCadastralModalOpen(true)}
+                            className="w-full py-2 px-3 rounded-lg bg-white border border-border-light hover:border-gold/50 text-text-primary text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs hover:bg-gold/5 cursor-pointer"
+                          >
+                            <FileCheck className="w-3.5 h-3.5 text-green" />
+                            <span>Inspect Full Cadastral Registry Dossier</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-text-muted">
+                        No statutory title flags reported for this property.
+                      </p>
+                    )}
                   </div>
 
                   {selectedEnquiry.agent && (
@@ -629,6 +721,19 @@ export default function CustomerEnquiriesPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* CADASTRAL TITLE & LEGAL VERIFICATION DOSSIER MODAL       */}
+      {/* ======================================================== */}
+      {isCadastralModalOpen && selectedEnquiry?.property && (
+        <CadastralVerificationModal
+          propertyId={selectedEnquiry.property.id}
+          propertyTitle={selectedEnquiry.property.title}
+          propertyCode={selectedEnquiry.property.propertyCode}
+          propertyLocation={`${selectedEnquiry.property.address}, ${selectedEnquiry.property.city}`}
+          onClose={() => setIsCadastralModalOpen(false)}
+        />
       )}
     </div>
   );

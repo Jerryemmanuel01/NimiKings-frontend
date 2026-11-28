@@ -1,4 +1,5 @@
 import { baseApi } from "@/lib/api/baseApi";
+import { updateUser } from "@/lib/features/auth/authSlice";
 import {
   UserProfileResponse,
   UpdateProfilePayload,
@@ -20,6 +21,7 @@ import {
   PaginatedEnquiriesResponse,
   CustomerEnquiryRecord,
   CreateCustomerEnquiryPayload,
+  EnquiryStatusType,
   ConversationItem,
   PaginatedMessagesResponse,
   CreateConversationPayload,
@@ -27,6 +29,10 @@ import {
   ChatMessageItem,
   PaginatedNotificationsResponse,
   BackendPropertyType,
+  CustomerProjectsResponse,
+  CustomerProjectDetailsResponse,
+  PropertyPublicVerificationResponse,
+  CustomerTransactionsResponse,
 } from "@/types/customer";
 
 export const customerApi = baseApi.injectEndpoints({
@@ -36,6 +42,20 @@ export const customerApi = baseApi.injectEndpoints({
     // ========================================================
     getUserProfile: builder.query<UserProfileResponse, void>({
       query: () => "/users/profile",
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.customerProfile?.profileImage) {
+            dispatch(
+              updateUser({
+                avatarUrl: data.customerProfile.profileImage,
+              })
+            );
+          }
+        } catch {
+          // Handled gracefully
+        }
+      },
       providesTags: ["UserProfile"],
     }),
 
@@ -45,6 +65,21 @@ export const customerApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            updateUser({
+              firstName: data.firstName,
+              lastName: data.lastName,
+              phone: data.phone,
+              avatarUrl: data.customerProfile?.profileImage || undefined,
+            })
+          );
+        } catch {
+          // Handled gracefully
+        }
+      },
       invalidatesTags: ["UserProfile", "CustomerDashboard", "Auth"],
     }),
 
@@ -272,6 +307,58 @@ export const customerApi = baseApi.injectEndpoints({
       invalidatesTags: ["Enquiry", "CustomerDashboard", "AssignedAgent"],
     }),
 
+    getAllEnquiries: builder.query<
+      PaginatedEnquiriesResponse,
+      {
+        page?: number;
+        limit?: number;
+        status?: string;
+        type?: string;
+        propertyId?: string;
+        agentId?: string;
+        search?: string;
+      } | void
+    >({
+      query: (params) => {
+        const queryParams = new URLSearchParams();
+        if (params?.page) queryParams.append("page", String(params.page));
+        if (params?.limit) queryParams.append("limit", String(params.limit));
+        if (params?.status) queryParams.append("status", params.status);
+        if (params?.type) queryParams.append("type", params.type);
+        if (params?.propertyId) queryParams.append("propertyId", params.propertyId);
+        if (params?.agentId) queryParams.append("agentId", params.agentId);
+        if (params?.search) queryParams.append("search", params.search);
+
+        const qs = queryParams.toString();
+        return `/enquiries${qs ? `?${qs}` : ""}`;
+      },
+      providesTags: ["Enquiry"],
+    }),
+
+    assignEnquiryAgent: builder.mutation<
+      { message: string; enquiry: any },
+      { id: string; agentId: string }
+    >({
+      query: ({ id, agentId }) => ({
+        url: `/enquiries/${id}/assign`,
+        method: "PATCH",
+        body: { agentId },
+      }),
+      invalidatesTags: ["Enquiry"],
+    }),
+
+    updateEnquiryStatus: builder.mutation<
+      { message: string; enquiry: any },
+      { id: string; status: EnquiryStatusType }
+    >({
+      query: ({ id, status }) => ({
+        url: `/enquiries/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Enquiry"],
+    }),
+
     // ========================================================
     // 8. CONVERSATIONS & CONSULTANT CHAT (/conversations)
     // ========================================================
@@ -491,6 +578,58 @@ export const customerApi = baseApi.injectEndpoints({
       },
       providesTags: ["Property"],
     }),
+
+    // ========================================================
+    // 11. CONSTRUCTION & OFF-PLAN PROJECTS (/construction)
+    // ========================================================
+    getMyConstructionProjects: builder.query<CustomerProjectsResponse, void>({
+      query: () => "/construction/my-projects",
+      providesTags: ["ConstructionProject"],
+    }),
+
+    getMyConstructionProjectDetails: builder.query<
+      CustomerProjectDetailsResponse,
+      string
+    >({
+      query: (projectId) => `/construction/my-projects/${projectId}`,
+      providesTags: (_res, _err, id) => [{ type: "ConstructionProject", id }],
+    }),
+
+    // ========================================================
+    // 12. PROPERTY TITLE & CADASTRAL VERIFICATION
+    // ========================================================
+    getPropertyPublicVerification: builder.query<
+      PropertyPublicVerificationResponse,
+      string
+    >({
+      query: (propertyId) => `/property-verification/${propertyId}/public`,
+      providesTags: (_res, _err, id) => [{ type: "PropertyVerification", id }],
+    }),
+
+    // ========================================================
+    // 13. CUSTOMER TRANSACTIONS, DEPOSITS & PAYMENT RECEIPTS
+    // ========================================================
+    getMyTransactions: builder.query<
+      CustomerTransactionsResponse,
+      { page?: number; limit?: number; status?: string; type?: string } | void
+    >({
+      query: (params) => {
+        const page = params && "page" in params && params.page ? params.page : 1;
+        const limit = params && "limit" in params && params.limit ? params.limit : 20;
+        const searchParams = new URLSearchParams({
+          page: String(page),
+          limit: String(limit),
+        });
+        if (params && params.status && params.status !== "ALL") {
+          searchParams.append("status", params.status);
+        }
+        if (params && params.type && params.type !== "ALL") {
+          searchParams.append("type", params.type);
+        }
+        return `/users/transactions?${searchParams.toString()}`;
+      },
+      providesTags: ["Transaction"],
+    }),
   }),
 });
 
@@ -517,8 +656,11 @@ export const {
   useRescheduleCustomerInspectionMutation,
   useSubmitInspectionFeedbackMutation,
   useGetMyEnquiriesQuery,
+  useGetAllEnquiriesQuery,
   useGetEnquiryByIdQuery,
   useCreateCustomerEnquiryMutation,
+  useAssignEnquiryAgentMutation,
+  useUpdateEnquiryStatusMutation,
   useGetUserConversationsQuery,
   useGetOrCreateConversationMutation,
   useGetConversationMessagesQuery,
@@ -530,5 +672,9 @@ export const {
   useMarkAllNotificationsAsReadMutation,
   useDeleteNotificationMutation,
   useGetBackendPropertiesQuery,
+  useGetMyConstructionProjectsQuery,
+  useGetMyConstructionProjectDetailsQuery,
+  useGetPropertyPublicVerificationQuery,
+  useGetMyTransactionsQuery,
 } = customerApi;
 

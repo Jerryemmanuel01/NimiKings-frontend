@@ -8,10 +8,12 @@ import { PropertyCard } from "@/components/properties/PropertyCard";
 import { PropertyFiltersBar } from "@/components/properties/PropertyFiltersBar";
 import { PropertyFilters } from "@/types/property";
 import { usePropertyFilters } from "@/hooks/usePropertyFilters";
-import { SearchX, ShieldAlert, Sparkles, Building2, MapPin } from "lucide-react";
+import { useGetLocationAggregationsQuery } from "@/lib/features/property-search/propertySearchApi";
+import { SearchX, ShieldAlert, Sparkles, Building2, MapPin, CheckCircle2 } from "lucide-react";
 
 export default function PropertiesCatalogPage() {
   const { filters, setFilters, properties, isLoading, isError, totalCount } = usePropertyFilters();
+  const { data: locationData } = useGetLocationAggregationsQuery();
 
   return (
     <div className="bg-[#FAF9F5] text-[#1C1916] min-h-screen">
@@ -38,6 +40,58 @@ export default function PropertiesCatalogPage() {
 
       {/* 2. CATALOG CONTAINER */}
       <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-[1240px] mx-auto" aria-label="Properties catalog">
+        {/* Dynamic Location & State Quick-Filter Facets */}
+        {locationData?.states && locationData.states.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 mb-6">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#0A6033]" />
+              Major Corridors:
+            </span>
+            <button
+              onClick={() => setFilters((prev) => ({ ...prev, corridor: "all" }))}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                filters.corridor === "all" || !filters.corridor
+                  ? "bg-[#0A6033] text-white shadow-sm"
+                  : "bg-white border border-[#E8E4DC] text-[#1C1916] hover:bg-[#FAF9F5]"
+              }`}
+            >
+              All Regions ({totalCount})
+            </button>
+            {locationData.states.map((s) => {
+              const corridorKey = s.state.toLowerCase();
+              const isSelected = (filters.corridor || "").toLowerCase() === corridorKey;
+              return (
+                <button
+                  key={s.state}
+                  onClick={() => setFilters((prev) => ({ ...prev, corridor: corridorKey }))}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-[#0A6033] text-white shadow-sm"
+                      : "bg-white border border-[#E8E4DC] text-[#1C1916] hover:bg-[#FAF9F5]"
+                  }`}
+                >
+                  <span>{s.state}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-[#0A6033]/10 text-[#0A6033]"
+                    }`}
+                  >
+                    {s.count}
+                  </span>
+                </button>
+              );
+            })}
+            {locationData.verifiedPropertiesCount > 0 && (
+              <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-[#0A6033] bg-[#0A6033]/10 px-3 py-1 rounded-full border border-[#0A6033]/20">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#C9A84C]" />
+                {locationData.verifiedPropertiesCount} Cadastrally Verified
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Filters Bar */}
         <PropertyFiltersBar
           filters={filters}

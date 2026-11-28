@@ -11,9 +11,14 @@ export type IdDocumentType =
   | "VOTERS_CARD";
 
 export type BackendPropertyType =
+  | "LAND"
   | "HOUSE"
   | "APARTMENT"
-  | "LAND"
+  | "OFFICE"
+  | "WAREHOUSE"
+  | "SHOP"
+  | "ESTATE"
+  | "FARM"
   | "COMMERCIAL"
   | "INDUSTRIAL"
   | "MIXED_USE";
@@ -546,4 +551,215 @@ export interface PaginatedNotificationsResponse {
     totalPages: number;
   };
 }
+
+// ----------------------------------------------------------
+// 10. Construction & Off-Plan Tracking (/construction)
+// ----------------------------------------------------------
+export type ProjectStatusType =
+  | "PLANNED"
+  | "IN_PROGRESS"
+  | "PAUSED"
+  | "COMPLETED";
+
+export interface CustomerConstructionMilestone {
+  id?: string;
+  name: string;
+  description?: string | null;
+  sequence: number;
+  percentage: number;
+  status: ProjectStatusType;
+  completedAt?: string | null;
+}
+
+export interface CustomerProjectFieldUpdateMedia {
+  id: string;
+  type: "IMAGE" | "VIDEO" | string;
+  url: string;
+}
+
+export interface CustomerProjectFieldUpdate {
+  id?: string;
+  title: string;
+  description: string;
+  progressPercentage: number;
+  createdAt: string;
+  mediaCount?: number;
+  photos?: string[];
+  media?: CustomerProjectFieldUpdateMedia[];
+}
+
+export interface CustomerConstructionProjectItem {
+  id: string;
+  projectCode: string;
+  name: string;
+  status: ProjectStatusType;
+  startDate: string | null;
+  expectedEndDate: string | null;
+  progress: {
+    overallPercentage: number;
+    completedMilestones: number;
+    totalMilestones: number;
+  };
+  property: {
+    id: string;
+    propertyCode: string;
+    title: string;
+    location: string;
+    image: string | null;
+  } | null;
+  projectManager: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  } | null;
+  milestonesProgress: CustomerConstructionMilestone[];
+  latestUpdate: CustomerProjectFieldUpdate | null;
+}
+
+export interface CustomerProjectsResponse {
+  count: number;
+  averageProgress: number;
+  data: CustomerConstructionProjectItem[];
+}
+
+export interface CustomerProjectDetailsResponse {
+  project: {
+    id: string;
+    projectCode: string;
+    name: string;
+    description: string | null;
+    status: ProjectStatusType;
+    startDate: string | null;
+    expectedEndDate: string | null;
+    progress: {
+      overallPercentage: number;
+      completedMilestones: number;
+      totalMilestones: number;
+    };
+  };
+  projectManager: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  } | null;
+  property: {
+    id: string;
+    propertyCode: string;
+    title: string;
+    propertyType: string;
+    address: string;
+    city: string;
+    state: string;
+    media: {
+      id: string;
+      url: string;
+      type: string;
+      isPrimary: boolean;
+    }[];
+  } | null;
+  milestones: CustomerConstructionMilestone[];
+  fieldUpdates: CustomerProjectFieldUpdate[];
+}
+
+// ----------------------------------------------------------
+// 11. Property Cadastral Title & Public Verification
+// ----------------------------------------------------------
+export interface VerifiedDocumentItem {
+  type: string;
+  verifiedAt: string | null;
+}
+
+export interface PropertyPublicVerificationResponse {
+  propertyCode: string;
+  verificationStatus: string;
+  riskLevel: "LOW" | "MEDIUM" | "HIGH" | string;
+  verifiedAt: string | null;
+  remarks: string;
+  verifiedDocuments: VerifiedDocumentItem[];
+}
+
+// ----------------------------------------------------------
+// 12. Customer Transactions, Deposits & Payment Receipts
+// ----------------------------------------------------------
+export type TransactionStatusType =
+  | "PENDING"
+  | "PROCESSING"
+  | "SUCCESSFUL"
+  | "FAILED"
+  | "CANCELLED";
+
+export type CustomerTransactionType =
+  | "PROPERTY_PURCHASE"
+  | "PROPERTY_RENTAL"
+  | "PROPERTY_BOOKING"
+  | "SERVICE_PAYMENT"
+  | "OTHER";
+
+export type PaymentStatusType =
+  | "PENDING"
+  | "PROCESSING"
+  | "SUCCESSFUL"
+  | "FAILED"
+  | "REFUNDED";
+
+export interface CustomerPaymentRecord {
+  id: string;
+  provider: string;
+  providerReference: string;
+  amount: number;
+  currency: string;
+  status: PaymentStatusType;
+  paymentMethod: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface CustomerTransactionRecord {
+  id: string;
+  transactionReference: string;
+  type: CustomerTransactionType;
+  status: TransactionStatusType;
+  amount: number;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+  property: {
+    id: string;
+    propertyCode: string;
+    title: string;
+    propertyType: BackendPropertyType;
+    city: string;
+    state: string;
+    address?: string | null;
+    primaryMedia?: { url: string; thumbnailUrl: string | null } | null;
+  } | null;
+  agent: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    agentCode?: string | null;
+  } | null;
+  payments: CustomerPaymentRecord[];
+}
+
+export interface CustomerTransactionsResponse {
+  summary: {
+    totalSuccessfulVolume: number;
+    successfulCount: number;
+    pendingCount: number;
+    failedCount: number;
+    currency: string;
+  };
+  count: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  data: CustomerTransactionRecord[];
+}
+
+
 

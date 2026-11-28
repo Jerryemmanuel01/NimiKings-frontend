@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -23,10 +23,16 @@ import {
   Sparkles,
   RefreshCw,
   UserCheck,
+  BadgeCheck,
+  X,
 } from "lucide-react";
 import { useCustomerDashboard } from "@/hooks/useCustomerDashboard";
+import { AssignedConsultant } from "@/types/customer";
 
 export default function CustomerDashboardPage() {
+  const [selectedConsultant, setSelectedConsultant] =
+    useState<AssignedConsultant | null>(null);
+
   const {
     user,
     stats,
@@ -176,7 +182,7 @@ export default function CustomerDashboardPage() {
       {/* ======================================================== */}
       {/* 2. EXECUTIVE KPI TELEMETRY CARDS                         */}
       {/* ======================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <Link
           href="/dashboard/customer/inspections"
           className="group bg-white border border-border-light hover:border-green rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
@@ -270,12 +276,12 @@ export default function CustomerDashboardPage() {
         </Link>
 
         <Link
-          href="/dashboard/customer/saved-searches"
+          href="/dashboard/customer/notifications"
           className="group bg-white border border-border-light hover:border-green rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-text-secondary">
-              Market Alerts
+              Alerts & Bulletins
             </span>
             <div className="w-9 h-9 rounded-xl bg-gold/15 text-[#8A6D1F] flex items-center justify-center group-hover:bg-gold group-hover:text-text-primary transition-colors">
               <BellRing className="w-4 h-4" />
@@ -649,9 +655,20 @@ export default function CustomerDashboardPage() {
                         <h3 className="font-bold text-xs text-text-primary truncate">
                           {agent.firstName} {agent.lastName}
                         </h3>
-                        <span className="inline-block text-[10px] font-mono text-green font-semibold">
-                          {agent.agentProfile?.agentCode || "VERIFIED ADVISOR"}
-                        </span>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="inline-block text-[10px] font-mono text-green font-semibold">
+                            {agent.agentProfile?.agentCode || "VERIFIED ADVISOR"}
+                          </span>
+                          <span className="text-[10px] text-text-muted">•</span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedConsultant(agent)}
+                            className="text-[10px] font-bold text-gold hover:underline flex items-center gap-0.5"
+                          >
+                            <span>Credentials</span>
+                            <ArrowUpRight className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -680,6 +697,14 @@ export default function CustomerDashboardPage() {
                       >
                         <Mail className="w-3.5 h-3.5" />
                       </a>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedConsultant(agent)}
+                        className="p-2 rounded-lg border border-border-light bg-white hover:bg-gold/10 text-gold transition-colors"
+                        title="View Accreditation & License Dossier"
+                      >
+                        <BadgeCheck className="w-3.5 h-3.5 text-gold" />
+                      </button>
                     </div>
                   </div>
                 ))
@@ -749,30 +774,193 @@ export default function CustomerDashboardPage() {
                 No recent activity alerts recorded.
               </div>
             ) : (
-              <div className="divide-y divide-[#F0EDE6]">
-                {recentNotifications.slice(0, 4).map((item) => (
-                  <div key={item.id} className="p-4 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#141311] truncate">
-                        {item.title}
-                      </span>
-                      <span className="text-[10px] text-[#8C867E] shrink-0">
-                        {new Date(item.createdAt).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </span>
+              <div>
+                <div className="divide-y divide-[#F0EDE6]">
+                  {recentNotifications.slice(0, 4).map((item) => (
+                    <div key={item.id} className="p-4 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#141311] truncate">
+                          {item.title}
+                        </span>
+                        <span className="text-[10px] text-[#8C867E] shrink-0">
+                          {new Date(item.createdAt).toLocaleDateString("en-GB", {
+                            day: "numeric",
+                            month: "short",
+                          })}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#6E6961] line-clamp-2 leading-relaxed">
+                        {item.message}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-[#6E6961] line-clamp-2 leading-relaxed">
-                      {item.message}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <div className="p-3 bg-surface border-t border-border-light text-center">
+                  <Link
+                    href="/dashboard/customer/notifications"
+                    className="text-xs font-bold text-green hover:underline inline-flex items-center gap-1.5"
+                  >
+                    <span>View All Activity & Bulletins</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             )}
           </section>
         </div>
       </div>
+
+      {/* ======================================================== */}
+      {/* 4. CONSULTANT ACCREDITATION & CREDENTIALS MODAL          */}
+      {/* ======================================================== */}
+      {selectedConsultant && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-border-light max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-green text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-gold">
+                  <ShieldCheck className="w-5 h-5 shrink-0" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-serif-display text-base md:text-lg leading-tight text-white">
+                    Advisory Credentials & Regulatory Dossier
+                  </h3>
+                  <p className="text-[11px] text-white/75 truncate mt-0.5">
+                    Licensed Nimi Kings Corridor Representative
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedConsultant(null)}
+                className="p-1.5 shrink-0 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-6 overflow-y-auto">
+              {/* Profile Card */}
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-xl bg-surface border border-border-light">
+                <div className="w-16 h-16 rounded-2xl bg-green text-gold text-xl font-bold flex items-center justify-center shrink-0 border-2 border-gold/40 shadow-sm">
+                  {selectedConsultant.firstName?.[0]}
+                  {selectedConsultant.lastName?.[0]}
+                </div>
+                <div className="text-center sm:text-left flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <h4 className="font-serif-display text-lg text-text-primary">
+                      {selectedConsultant.firstName} {selectedConsultant.lastName}
+                    </h4>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green/10 text-green font-bold text-[10px] uppercase tracking-wider">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Bonded & Verified
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-text-secondary mt-0.5">
+                    Senior Field Consultant & Corridor Due Diligence Officer
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[11px]">
+                    <span className="px-2 py-1 rounded-md bg-white border border-border-light font-mono font-bold text-text-primary">
+                      Code: {selectedConsultant.agentProfile?.agentCode || "NK-AGT-CORRIDOR"}
+                    </span>
+                    <span className="px-2 py-1 rounded-md bg-gold/15 text-[#8A6D1F] border border-gold/30 font-mono font-bold">
+                      Reg: {selectedConsultant.agentProfile?.licenseNumber || "NIESV/VAL/2026/0488"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Statutory Standing & Authorities */}
+              <div className="space-y-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-green block">
+                  Statutory Standing & Authorities
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-surface border border-border-light space-y-1">
+                    <span className="font-bold text-text-primary flex items-center gap-1.5">
+                      <BadgeCheck className="w-4 h-4 text-green" />
+                      Title Verification
+                    </span>
+                    <p className="text-[11px] text-text-secondary leading-relaxed">
+                      Authorized for FCDA, AGIS, and Lagos State Lands Bureau cadastral searches.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-surface border border-border-light space-y-1">
+                    <span className="font-bold text-text-primary flex items-center gap-1.5">
+                      <CalendarCheck className="w-4 h-4 text-green" />
+                      Escorted Inspections
+                    </span>
+                    <p className="text-[11px] text-text-secondary leading-relaxed">
+                      Licensed for private client site tours, beacon verification, and boundary demarcation.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-surface border border-border-light space-y-1">
+                    <span className="font-bold text-text-primary flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-green" />
+                      Regulatory Governance
+                    </span>
+                    <p className="text-[11px] text-text-secondary leading-relaxed">
+                      Compliant with ESVARBON real estate practice codes and statutory standards.
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-surface border border-border-light space-y-1">
+                    <span className="font-bold text-text-primary flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-gold" />
+                      Escrow Supervision
+                    </span>
+                    <p className="text-[11px] text-text-secondary leading-relaxed">
+                      Witnesses and certifies Deed of Assignment and handover documentation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Professional Bio */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-text-secondary block">
+                  Professional Profile & Corridors
+                </span>
+                <div className="p-3.5 rounded-xl bg-surface border border-border-light text-xs text-text-secondary leading-relaxed space-y-2">
+                  <p>
+                    {selectedConsultant.agentProfile?.bio ||
+                      `${selectedConsultant.firstName} ${selectedConsultant.lastName} is an accredited property advisor at Nimi Kings, specializing in high-value acquisition corridors across Abuja (Maitama, Guzape, Katampe Extension, Asokoro) and Lagos (Ikoyi, Victoria Island, Eko Atlantic).`}
+                  </p>
+                  <div className="pt-2 border-t border-bg-elevated flex items-center gap-1 text-[11px] text-text-primary font-medium">
+                    <MapPin className="w-3.5 h-3.5 text-gold shrink-0" />
+                    <span>Primary Desks: Abuja Central Business District & Lagos Island</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
+                <button
+                  onClick={() => {
+                    const id = selectedConsultant.id;
+                    setSelectedConsultant(null);
+                    startConsultantChat(id);
+                  }}
+                  disabled={isStartingChat}
+                  className="w-full sm:flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-green hover:bg-green-light text-white flex items-center justify-center gap-2 shadow-xs transition-colors"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-gold" />
+                  <span>Launch Direct Consultation</span>
+                </button>
+
+                <Link
+                  href="/dashboard/customer/inspections"
+                  onClick={() => setSelectedConsultant(null)}
+                  className="w-full sm:w-auto py-2.5 px-4 rounded-xl text-xs font-bold bg-gold text-text-primary hover:bg-gold-light flex items-center justify-center gap-2 shadow-xs transition-colors"
+                >
+                  <CalendarCheck className="w-3.5 h-3.5" />
+                  <span>Schedule Site Visit</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

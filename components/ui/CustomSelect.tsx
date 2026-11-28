@@ -21,6 +21,7 @@ interface CustomSelectProps {
   error?: string;
   compact?: boolean;
   dropUp?: boolean;
+  disabled?: boolean;
 }
 
 export function CustomSelect({
@@ -34,6 +35,7 @@ export function CustomSelect({
   error,
   compact = false,
   dropUp = false,
+  disabled = false,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -88,16 +90,20 @@ export function CustomSelect({
       <button
         type="button"
         id={id}
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
+        aria-disabled={disabled}
         aria-labelledby={id && label ? `${id}-label ${id}` : undefined}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={`w-full flex items-center justify-between gap-2 bg-surface border text-left font-sans transition-all duration-200 outline-none ${
           compact
             ? "px-2.5 py-1 text-xs rounded-lg"
             : "px-3.5 py-2.5 text-xs rounded-xl"
         } ${error ? "border-red-400 bg-red-50/10" : ""} ${
-          isOpen
+          disabled
+            ? "opacity-60 cursor-not-allowed bg-surface/80 text-text-muted border-border-light hover:border-border-light"
+            : isOpen
             ? "border-green bg-white ring-2 ring-green/15 shadow-xs"
             : "border-border-light hover:border-green/40 hover:bg-white text-text-primary"
         }`}

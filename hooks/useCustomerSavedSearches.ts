@@ -109,6 +109,11 @@ export function useCustomerSavedSearches() {
     await triggerGetMatches({ id, limit: 12 });
   };
 
+  const activePreset = useMemo(
+    () => savedSearches.find((s) => s.id === activeSearchId) || null,
+    [savedSearches, activeSearchId]
+  );
+
   const formatCurrency = (val: number | string | null | undefined) => {
     if (val === null || val === undefined) return "Any";
     const num = typeof val === "string" ? parseFloat(val) : val;
@@ -153,6 +158,7 @@ export function useCustomerSavedSearches() {
     isDeleting,
     activeSearchId,
     setActiveSearchId,
+    activePreset,
     handleRunSearchMatches,
     matchesData,
     isFetchingMatches,

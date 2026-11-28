@@ -47,11 +47,14 @@ export function useAuthSession(): AuthSession {
 
   const isCustomer = activeRole === "CUSTOMER";
   const isAgent = activeRole === "AGENT";
-  const isAdmin = activeRole === "ADMIN";
+  const isAdmin = activeRole === "ADMIN" || activeRole === "SUPER_ADMIN";
 
-  const portalHref = activeRole
-    ? `/dashboard/${activeRole.toLowerCase()}`
-    : "/dashboard/customer";
+  const portalHref =
+    activeRole === "ADMIN" || activeRole === "SUPER_ADMIN"
+      ? "/dashboard/admin"
+      : activeRole === "AGENT"
+      ? "/dashboard/agent"
+      : "/dashboard/customer";
 
   const logout = async () => {
     try {

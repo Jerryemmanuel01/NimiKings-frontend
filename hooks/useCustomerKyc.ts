@@ -37,10 +37,40 @@ export function useCustomerKyc() {
     }
   }, [kycData]);
 
+  const isVerified = kycData?.kycStatus === "VERIFIED";
+  const isPending = kycData?.kycStatus === "PENDING";
+  const isLocked = isVerified || isPending;
+
   const handleSubmitKyc = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!idNumber.trim() || !idDocumentUrl.trim()) return;
     setFeedback(null);
+
+    // Guard against changes when status is already verified or pending review
+    if (isLocked) {
+      setFeedback({
+        type: "error",
+        text: isVerified
+          ? "Your identity is already verified. Documents are locked for legal title compliance."
+          : "Your KYC application is currently under compliance review. Document modifications are disabled.",
+      });
+      return;
+    }
+
+    if (!idNumber.trim()) {
+      setFeedback({
+        type: "error",
+        text: "Please enter your official identification document number.",
+      });
+      return;
+    }
+
+    if (!idDocumentUrl.trim()) {
+      setFeedback({
+        type: "error",
+        text: "Please upload your official identity document scan or slip before submitting.",
+      });
+      return;
+    }
 
     try {
       const res = await submitKyc({
@@ -71,6 +101,9 @@ export function useCustomerKyc() {
     kycData,
     isLoading,
     isFetching,
+    isVerified,
+    isPending,
+    isLocked,
     refetch,
     idType,
     setIdType,

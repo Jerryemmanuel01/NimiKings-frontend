@@ -11,6 +11,7 @@ import {
   useMarkAllNotificationsAsReadMutation,
   useDeleteNotificationMutation,
 } from "@/lib/features/customer/customerApi";
+import { useGetAgentDashboardQuery } from "@/lib/features/agent/agentApi";
 import { CustomerNotificationItem, KycStatusType } from "@/types/customer";
 import {
   LayoutDashboard,
@@ -26,6 +27,11 @@ import {
   MessageSquare,
   BellRing,
   Settings,
+  HardHat,
+  Search,
+  Receipt,
+  Award,
+  UserCheck,
 } from "lucide-react";
 
 export interface DashboardNavItem {
@@ -87,10 +93,16 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
   const lastScrollTopRef = useRef(0);
 
   const isCustomerRoute = pathname.startsWith("/dashboard/customer");
+  const isAgentRoute = pathname.startsWith("/dashboard/agent");
 
   // Fetch live customer dashboard summary & notifications when authenticated
   const { data: customerDashboard } = useGetCustomerDashboardQuery(undefined, {
     skip: !isAuthenticated || !isCustomerRoute,
+  });
+
+  // Fetch live agent dashboard summary for badge counts when authenticated on agent routes
+  const { data: agentDashboard } = useGetAgentDashboardQuery(undefined, {
+    skip: !isAuthenticated || !isAgentRoute,
   });
 
   const { data: notificationsData } = useGetUserNotificationsQuery(
@@ -106,10 +118,10 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
   const canAccessCurrentRoute = useMemo(() => {
     if (!role) return false;
     if (pathname.startsWith("/dashboard/admin")) {
-      return role === "ADMIN";
+      return role === "ADMIN" || role === "SUPER_ADMIN";
     }
     if (pathname.startsWith("/dashboard/agent")) {
-      return role === "AGENT" || role === "ADMIN";
+      return role === "AGENT" || role === "ADMIN" || role === "SUPER_ADMIN";
     }
     if (pathname.startsWith("/dashboard/customer")) {
       return true;
@@ -216,34 +228,38 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
           exact: true,
         },
         {
-          name: "Title Verification Queue",
-          href: "/dashboard/admin?tab=queue",
+          name: "KYC & Compliance Queue",
+          href: "/dashboard/admin/kyc",
           icon: ShieldCheck,
           group: "Command Center",
-          badge: "4",
-          badgeTone: "gold",
         },
         {
-          name: "Platform Listings",
-          href: "/dashboard/admin?tab=listings",
+          name: "Property Catalog",
+          href: "/dashboard/admin/properties",
           icon: Building2,
           group: "Governance",
         },
         {
-          name: "Agent Network",
-          href: "/dashboard/admin?tab=agents",
+          name: "Cadastral Clearance Vault",
+          href: "/dashboard/admin/verifications",
+          icon: ShieldCheck,
+          group: "Governance",
+        },
+        {
+          name: "Infrastructure & Projects",
+          href: "/dashboard/admin/construction",
+          icon: HardHat,
+          group: "Governance",
+        },
+        {
+          name: "User Directory & Staff",
+          href: "/dashboard/admin/users",
           icon: Users,
           group: "Governance",
         },
         {
-          name: "Inspection Log",
-          href: "/dashboard/admin?tab=inspections",
-          icon: CalendarCheck,
-          group: "Operations",
-        },
-        {
-          name: "Audit & Compliance",
-          href: "/dashboard/admin?tab=audit",
+          name: "System Audit Trail",
+          href: "/dashboard/admin/audit-logs",
           icon: ClipboardList,
           group: "Operations",
         },
@@ -251,34 +267,52 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
     }
 
     if (pathname.startsWith("/dashboard/agent")) {
+      const pendingInspections =
+        (agentDashboard?.stats?.inspections?.today || 0) +
+        (agentDashboard?.stats?.inspections?.upcoming || 0);
+      const newLeads = agentDashboard?.stats?.leads?.new || 0;
+      const activeProperties = agentDashboard?.stats?.properties?.active || 0;
+
       return [
         {
           name: "Broker Overview",
           href: "/dashboard/agent",
           icon: LayoutDashboard,
-          group: "Deal Desk",
+          group: "Command Center",
           exact: true,
         },
         {
-          name: "My Listed Parcels",
-          href: "/dashboard/agent?tab=listings",
+          name: "Assigned Parcels",
+          href: "/dashboard/agent/listings",
           icon: Building2,
           group: "Deal Desk",
+          badge: activeProperties > 0 ? activeProperties : undefined,
+          badgeTone: "gold",
         },
         {
           name: "Client Inspections",
-          href: "/dashboard/agent?tab=inspections",
+          href: "/dashboard/agent/inspections",
           icon: CalendarCheck,
           group: "Client Operations",
+          badge: pendingInspections > 0 ? pendingInspections : undefined,
+          badgeTone: "emerald",
         },
         {
-          name: "Commission Ledger",
-          href: "/dashboard/agent?tab=commissions",
-          icon: DollarSign,
+          name: "Leads & Client CRM",
+          href: "/dashboard/agent/leads",
+          icon: Users,
           group: "Client Operations",
+          badge: newLeads > 0 ? newLeads : undefined,
+          badgeTone: "amber",
         },
         {
-          name: "Browse Market",
+          name: "Broker Accreditation",
+          href: "/dashboard/agent/profile",
+          icon: ShieldCheck,
+          group: "Accreditation",
+        },
+        {
+          name: "Browse Marketplace",
           href: "/properties",
           icon: ExternalLink,
           group: "Marketplace",
@@ -325,10 +359,31 @@ export function useDashboardLayout(): UseDashboardLayoutReturn {
         badge: savedCount > 0 ? savedCount : undefined,
       },
       {
-        name: "Saved Searches & Alerts",
+        name: "Saved Searches",
         href: "/dashboard/customer/saved-searches",
-        icon: BellRing,
+        icon: Search,
         group: "Portfolio & Acquisition",
+      },
+      {
+        name: "Construction & Off-Plan",
+        href: "/dashboard/customer/construction",
+        icon: HardHat,
+        group: "Portfolio & Acquisition",
+      },
+      {
+        name: "Transactions & Receipts",
+        href: "/dashboard/customer/transactions",
+        icon: Receipt,
+        group: "Portfolio & Acquisition",
+      },
+      {
+        name: "Notifications & Alerts",
+        href: "/dashboard/customer/notifications",
+        icon: BellRing,
+        group: "Advisory & Compliance",
+        badge:
+          unreadNotificationsCount > 0 ? unreadNotificationsCount : undefined,
+        badgeTone: "gold",
       },
       {
         name: "Consultant Messages",

@@ -1,548 +1,737 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Building2,
   CalendarCheck,
-  DollarSign,
+  Users,
   ShieldCheck,
-  PlusCircle,
+  Award,
+  ArrowRight,
   MapPin,
   Clock,
   Phone,
-  User,
-  ArrowRight,
-  ExternalLink,
-  Award,
-  AlertCircle,
+  Mail,
+  Star,
   CheckCircle2,
-  X,
+  AlertCircle,
+  ExternalLink,
+  ChevronRight,
+  TrendingUp,
+  FileText,
+  DollarSign,
+  Sparkles,
 } from "lucide-react";
-import { useAgentDashboard } from "@/hooks/useAgentDashboard";
-import { CustomSelect } from "@/components/ui/CustomSelect";
+import { useGetAgentDashboardQuery } from "@/lib/features/agent/agentApi";
 
-export default function AgentDashboardPage() {
-  const {
-    user,
-    activeTab,
-    setActiveTab,
-    listings,
-    inspections,
-    commissions,
-    stats,
-    isAddModalOpen,
-    setIsAddModalOpen,
-    handleAddListing,
-    updateInspectionStatus,
-  } = useAgentDashboard();
+export default function AgentDashboardOverviewPage() {
+  const { data: dashboard, isLoading, isError, refetch } = useGetAgentDashboardQuery();
 
-  // Form state for new listing modal
-  const [newTitle, setNewTitle] = useState("");
-  const [newLocation, setNewLocation] = useState("");
-  const [newCorridor, setNewCorridor] = useState("Karu/Keffi Corridor");
-  const [newPrice, setNewPrice] = useState("45000000");
-  const [newSqm, setNewSqm] = useState("1000");
-
-  const formatPrice = (price: number) => {
+  const formatPrice = (price: number | string | null | undefined) => {
+    if (!price) return "Price on Application";
+    const numeric = typeof price === "string" ? parseFloat(price) : price;
+    if (isNaN(numeric)) return "Price on Application";
     return new Intl.NumberFormat("en-NG", {
       style: "currency",
       currency: "NGN",
       maximumFractionDigits: 0,
-    }).format(price);
+    }).format(numeric);
   };
 
-  const handleModalSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleAddListing({
-      title: newTitle || "New Verified Parcel",
-      location: newLocation || "Abuja FCT",
-      corridor: newCorridor,
-      priceNgn: Number(newPrice) || 30000000,
-      sqm: Number(newSqm) || 600,
-    });
-    setNewTitle("");
-    setNewLocation("");
+  const formatDate = (isoString?: string | null) => {
+    if (!isoString) return "N/A";
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleDateString("en-NG", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return isoString;
+    }
   };
+
+  const formatTime = (isoString?: string | null) => {
+    if (!isoString) return "";
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleTimeString("en-NG", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return "";
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-8 animate-pulse">
+        <div className="h-48 bg-[#E2D9CC]/50 rounded-2xl border border-[#E2D9CC]" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 bg-[#E2D9CC]/40 rounded-xl" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="h-72 bg-[#E2D9CC]/30 rounded-2xl" />
+          <div className="h-72 bg-[#E2D9CC]/30 rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !dashboard) {
+    return (
+      <div className="bg-white rounded-2xl p-8 border border-red-200 text-center space-y-4 max-w-xl mx-auto my-12 shadow-sm">
+        <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+          <AlertCircle className="w-6 h-6" />
+        </div>
+        <h2 className="text-lg font-serif-display font-bold text-[#1C1916]">
+          Unable to Load Broker Telemetry
+        </h2>
+        <p className="text-xs text-[#5C554B]">
+          There was a problem communicating with the broker services. Please verify your credentials or retry.
+        </p>
+        <button
+          onClick={() => refetch()}
+          className="px-5 py-2.5 rounded-xl font-bold text-xs bg-[#0A6033] text-white hover:bg-[#074726] transition shadow-md"
+        >
+          Retry Connection
+        </button>
+      </div>
+    );
+  }
+
+  const {
+    agent,
+    stats,
+    todayVisits = [],
+    upcomingVisits = [],
+    urgentLeads = [],
+    myPropertiesPreview = [],
+    recentClientFeedback = [],
+  } = dashboard;
+
+  const totalClosedVolumeFormatted = formatPrice(stats.performance.totalClosedVolume);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-12">
       {/* ======================================================== */}
-      {/* 1. HERO GREETING BANNER                                  */}
+      {/* 1. BROKER HERO COMMAND BANNER                            */}
       {/* ======================================================== */}
-      <div className="bg-gradient-to-r from-[#071F11] via-[#0A6033] to-[#0A6033] rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-[#C9A84C]/30">
-        <div className="relative z-10 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#C9A84C] text-xs font-bold uppercase tracking-wider mb-3">
-            <Award className="w-3.5 h-3.5" />
-            <span>Licensed Corridor Broker • {user?.agencyName || "Apex Corridors Realty"}</span>
-          </div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl lg:text-4xl text-white mb-2 leading-tight">
-            Broker Workspace: {user?.firstName} {user?.lastName}
-          </h1>
-          <p className="text-xs sm:text-sm text-white/80 leading-relaxed font-sans mb-6">
-            Manage your pre-vetted land inventory, review client inspection bookings, verify boundary milestones, and track escrow commission payouts across active corridor sales.
-          </p>
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#071F11] via-[#0A6033] to-[#0D3B22] p-6 sm:p-8 text-white shadow-xl border border-[#C9A84C]/30">
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-[#C9A84C]/10 to-transparent pointer-events-none" />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-[#C9A84C] text-[#1C1916] hover:bg-[#d8b75b] transition-all shadow-md active:scale-95"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>List New Land Parcel</span>
-            </button>
-            <button
-              onClick={() => setActiveTab("inspections")}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all active:scale-95"
-            >
-              <CalendarCheck className="w-4 h-4 text-[#C9A84C]" />
-              <span>Client Inspection Queue</span>
-            </button>
-          </div>
-        </div>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#C9A84C] text-[11px] font-bold uppercase tracking-wider">
+                <Award className="w-3.5 h-3.5" />
+                Licensed Corridor Broker
+              </span>
+              <span className="px-3 py-1 rounded-full bg-white/10 text-white/90 text-[11px] font-mono font-semibold tracking-wider">
+                {agent.agentCode}
+              </span>
+              {agent.licenseNumber && (
+                <span className="px-2.5 py-1 rounded-full bg-white/10 text-white/80 text-[10px] font-mono">
+                  LIC: {agent.licenseNumber}
+                </span>
+              )}
+            </div>
 
-        {/* Decorative watermark */}
-        <div className="absolute right-[-20px] bottom-[-20px] opacity-10 pointer-events-none hidden sm:block">
-          <Building2 className="w-72 h-72 text-white" />
+            <h1 className="font-serif-display text-2xl sm:text-3xl lg:text-4xl text-white font-normal tracking-tight">
+              Broker Console: {agent.firstName} {agent.lastName}
+            </h1>
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed max-w-xl">
+              {agent.agencyName || "NIMI KINGS LTD Prime Advisory"} • Direct client dispatch, cadastral verification pipelines, site inspection logistics, and escrow deal tracking.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap md:flex-col items-start md:items-end gap-2.5">
+            <Link
+              href="/dashboard/agent/inspections"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs bg-[#C9A84C] text-[#1C1916] hover:bg-[#d8b75b] transition shadow-md active:scale-95"
+            >
+              <CalendarCheck className="w-4 h-4" />
+              <span>Inspection Queue ({stats.inspections.today + stats.inspections.upcoming})</span>
+            </Link>
+            <Link
+              href="/dashboard/agent/leads"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 transition active:scale-95"
+            >
+              <Users className="w-4 h-4 text-[#C9A84C]" />
+              <span>Leads Pipeline ({stats.leads.new} new)</span>
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* ======================================================== */}
-      {/* 2. STATS KPI GRID                                        */}
+      {/* 2. TELEMETRY STATS GRID                                  */}
       {/* ======================================================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat) => {
-          let Icon = Building2;
-          if (stat.iconName === "CalendarCheck") Icon = CalendarCheck;
-          if (stat.iconName === "DollarSign") Icon = DollarSign;
-          if (stat.iconName === "ShieldCheck") Icon = ShieldCheck;
-
-          return (
-            <div
-              key={stat.label}
-              className="bg-white border border-[#E8E4DC] rounded-xl p-5 shadow-sm hover:border-[#0A6033]/50 transition-colors"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-[#5A5651]">
-                  {stat.label}
-                </span>
-                <div className="w-8 h-8 rounded-lg bg-[#0A6033]/10 text-[#0A6033] flex items-center justify-center">
-                  <Icon className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="font-serif-display text-xl sm:text-2xl text-[#1C1916] mb-1 truncate">
-                {stat.value}
-              </div>
-              <div className="text-[11px] text-[#9B9490] flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-[#0A6033]" />
-                <span className="truncate">{stat.change}</span>
-              </div>
+        {/* Stat 1: Assigned Properties */}
+        <Link
+          href="/dashboard/agent/listings"
+          className="bg-white rounded-xl p-5 border border-[#E2D9CC] shadow-sm hover:border-[#0A6033]/40 transition group"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold text-[#8C8275] uppercase tracking-wider">
+              Assigned Parcels
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#0A6033]/10 text-[#0A6033] flex items-center justify-center group-hover:scale-110 transition">
+              <Building2 className="w-4 h-4" />
             </div>
-          );
-        })}
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-serif-display font-bold text-[#1C1916]">
+              {stats.properties.active}
+            </span>
+            <span className="text-xs text-[#8C8275]">
+              / {stats.properties.total} total
+            </span>
+          </div>
+          <p className="text-[11px] text-[#0A6033] font-semibold mt-1 flex items-center gap-1">
+            <span>Verified inventory</span>
+            <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition" />
+          </p>
+        </Link>
+
+        {/* Stat 2: Today's & Upcoming Visits */}
+        <Link
+          href="/dashboard/agent/inspections"
+          className="bg-white rounded-xl p-5 border border-[#E2D9CC] shadow-sm hover:border-[#0A6033]/40 transition group"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold text-[#8C8275] uppercase tracking-wider">
+              Site Visits Today
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-110 transition">
+              <CalendarCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-serif-display font-bold text-[#1C1916]">
+              {stats.inspections.today}
+            </span>
+            <span className="text-xs text-[#8C8275]">
+              ({stats.inspections.upcoming} upcoming)
+            </span>
+          </div>
+          <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
+            <span>{stats.inspections.completed} completed to date</span>
+            <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition" />
+          </p>
+        </Link>
+
+        {/* Stat 3: Pipeline Leads */}
+        <Link
+          href="/dashboard/agent/leads"
+          className="bg-white rounded-xl p-5 border border-[#E2D9CC] shadow-sm hover:border-[#0A6033]/40 transition group"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold text-[#8C8275] uppercase tracking-wider">
+              Active CRM Leads
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-110 transition">
+              <Users className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-serif-display font-bold text-[#1C1916]">
+              {stats.leads.new + stats.leads.inProgress}
+            </span>
+            <span className="text-xs text-amber-600 font-bold">
+              {stats.leads.new > 0 ? `(${stats.leads.new} new)` : ""}
+            </span>
+          </div>
+          <p className="text-[11px] text-[#8C8275] mt-1 flex items-center gap-1">
+            <span>{stats.clients.totalAssigned} institutional buyers</span>
+            <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition" />
+          </p>
+        </Link>
+
+        {/* Stat 4: Rating & Closed Volume */}
+        <Link
+          href="/dashboard/agent/profile"
+          className="bg-white rounded-xl p-5 border border-[#E2D9CC] shadow-sm hover:border-[#0A6033]/40 transition group"
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold text-[#8C8275] uppercase tracking-wider">
+              Broker Rating
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#C9A84C]/15 text-[#8A6F27] flex items-center justify-center group-hover:scale-110 transition">
+              <Star className="w-4 h-4 fill-[#C9A84C] text-[#C9A84C]" />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-serif-display font-bold text-[#1C1916]">
+              {stats.performance.averageRating.toFixed(1)}
+            </span>
+            <div className="flex items-center text-[#C9A84C]">
+              {[...Array(5)].map((_, i) => (
+                <Star
+                  key={i}
+                  className={`w-3 h-3 ${
+                    i < Math.round(stats.performance.averageRating)
+                      ? "fill-[#C9A84C] text-[#C9A84C]"
+                      : "text-gray-300"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-[11px] text-[#8C8275]">
+              ({stats.performance.totalReviews})
+            </span>
+          </div>
+          <p className="text-[11px] text-[#5C554B] font-semibold mt-1 truncate">
+            {stats.performance.closedDealsCount} deals • {totalClosedVolumeFormatted}
+          </p>
+        </Link>
       </div>
 
       {/* ======================================================== */}
-      {/* 3. TABS                                                  */}
+      {/* 3. SPLIT VIEW: TODAY'S VISITS + URGENT LEADS             */}
       {/* ======================================================== */}
-      <div className="border-b border-[#E8E4DC] flex items-center gap-2 overflow-x-auto pb-px">
-        {[
-          { key: "overview", label: "Broker Overview" },
-          { key: "listings", label: `My Parcels (${listings.length})` },
-          { key: "inspections", label: `Client Inspections (${inspections.length})` },
-          { key: "commissions", label: `Commission Ledger (${commissions.length})` },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key as any)}
-            className={`px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${
-              activeTab === tab.key
-                ? "border-[#0A6033] text-[#0A6033]"
-                : "border-transparent text-[#5A5651] hover:text-[#1C1916]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* ======================================================== */}
-      {/* TAB 1: LISTINGS INVENTORY TABLE                          */}
-      {/* ======================================================== */}
-      {(activeTab === "overview" || activeTab === "listings") && (
-        <section className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column (7 cols): Today's Field Visits */}
+        <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif-display text-xl text-[#1C1916]">
-                Managed Land Listings
+            <div className="flex items-center gap-2">
+              <CalendarCheck className="w-5 h-5 text-[#0A6033]" />
+              <h2 className="text-base font-serif-display font-bold text-[#1C1916]">
+                Today&apos;s Site Inspections
               </h2>
-              <p className="text-xs text-[#5A5651]">
-                Parcels published on NIMI KINGS public discovery catalog and deals pending verification.
-              </p>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                {todayVisits.length}
+              </span>
             </div>
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0A6033] text-white hover:bg-[#147A43] transition-colors"
+            <Link
+              href="/dashboard/agent/inspections"
+              className="text-xs font-bold text-[#0A6033] hover:underline flex items-center gap-1"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>Submit Parcel</span>
-            </button>
+              <span>Full Schedule</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          <div className="bg-white border border-[#E8E4DC] rounded-xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF9F5] border-b border-[#E8E4DC] text-[#5A5651] uppercase font-bold text-[10px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Parcel Title & Location</th>
-                    <th className="py-3 px-4">Price (NGN)</th>
-                    <th className="py-3 px-4">Extent</th>
-                    <th className="py-3 px-4">Listing Status</th>
-                    <th className="py-3 px-4">Title Audit</th>
-                    <th className="py-3 px-4 text-center">Interest</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E8E4DC]">
-                  {listings.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#FAF9F5]/60 transition-colors">
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#1C1916]">{item.title}</div>
-                        <div className="text-[10px] text-[#9B9490] flex items-center gap-1 mt-0.5">
-                          <MapPin className="w-3 h-3 text-[#C9A84C]" />
-                          <span>{item.location}</span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-[#0A6033]">
-                        {formatPrice(item.priceNgn)}
-                      </td>
-                      <td className="py-3.5 px-4 font-medium text-[#1C1916]">
-                        {item.sqm.toLocaleString()} sqm
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            item.status === "PUBLISHED"
-                              ? "bg-emerald-100 text-[#0A6033]"
-                              : item.status === "PENDING_APPROVAL"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-gray-100 text-gray-700"
-                          }`}
-                        >
-                          {item.status.replace("_", " ")}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                            item.verificationStatus === "VERIFIED"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}
-                        >
-                          <ShieldCheck className="w-3 h-3" />
-                          {item.verificationStatus}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-center text-[11px] text-[#5A5651]">
-                        <span className="font-bold text-[#1C1916]">{item.inquiriesCount}</span> inquiries •{" "}
-                        <span className="font-bold text-[#0A6033]">{item.inspectionsCount}</span> visits
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ======================================================== */}
-      {/* TAB 2: CLIENT INSPECTIONS QUEUE                          */}
-      {/* ======================================================== */}
-      {(activeTab === "overview" || activeTab === "inspections") && (
-        <section className="space-y-4 pt-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif-display text-xl text-[#1C1916]">
-                Client Inspection Assignments
-              </h2>
-              <p className="text-xs text-[#5A5651]">
-                Prospective buyers scheduled for site boundary walkthroughs with your agency.
+          {todayVisits.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 border border-[#E2D9CC] text-center space-y-3 shadow-sm">
+              <div className="w-12 h-12 rounded-full bg-[#E2D9CC]/30 text-[#8C8275] flex items-center justify-center mx-auto">
+                <CalendarCheck className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-semibold text-[#1C1916]">
+                No Inspections Dispatched for Today
               </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {inspections.map((insp) => (
-              <div
-                key={insp.id}
-                className="bg-white border border-[#E8E4DC] rounded-xl p-5 shadow-sm space-y-3"
+              <p className="text-xs text-[#8C8275] max-w-sm mx-auto">
+                You have {upcomingVisits.length} upcoming scheduled visit(s) this week. Check the inspection queue to confirm meeting logistics.
+              </p>
+              <Link
+                href="/dashboard/agent/inspections"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0A6033]/10 text-[#0A6033] hover:bg-[#0A6033]/20 transition"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C9A84C] bg-[#FAF9F5] px-2 py-0.5 rounded border border-[#E8E4DC] inline-block mb-1">
-                      {insp.corridor}
-                    </span>
-                    <h3 className="font-serif-display text-base text-[#1C1916]">
-                      {insp.propertyTitle}
-                    </h3>
-                  </div>
-
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
-                      insp.status === "CONFIRMED"
-                        ? "bg-emerald-100 text-[#0A6033]"
-                        : insp.status === "SCHEDULED"
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-blue-100 text-blue-800"
-                    }`}
-                  >
-                    {insp.status}
-                  </span>
-                </div>
-
-                <div className="space-y-1.5 text-xs text-[#5A5651]">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-[#0A6033]" />
-                    <strong className="text-[#1C1916]">{insp.scheduledDate}</strong>
-                    <span>({insp.timeSlot})</span>
-                  </div>
-                  {insp.clientName && (
-                    <div className="flex items-center gap-2">
-                      <User className="w-3.5 h-3.5 text-[#C9A84C]" />
-                      <span>Client: <strong className="text-[#1C1916]">{insp.clientName}</strong></span>
+                <span>View Upcoming Calendar</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {todayVisits.map((visit) => (
+                <div
+                  key={visit.id}
+                  className="bg-white rounded-xl p-5 border border-[#E2D9CC] shadow-sm hover:border-[#0A6033]/40 transition space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0A6033] bg-[#0A6033]/10 px-2.5 py-0.5 rounded-full">
+                          <Clock className="w-3 h-3" />
+                          {formatTime(visit.scheduledAt)}
+                        </span>
+                        <span className="text-xs font-mono text-[#8C8275]">
+                          {visit.property.propertyCode}
+                        </span>
+                      </div>
+                      <h3 className="font-serif-display font-bold text-sm text-[#1C1916]">
+                        {visit.property.title}
+                      </h3>
+                      <p className="text-xs text-[#5C554B] flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-[#C9A84C] shrink-0" />
+                        <span>
+                          {visit.location || `${visit.property.address}, ${visit.property.city}`}
+                        </span>
+                      </p>
                     </div>
-                  )}
-                  {insp.notes && (
-                    <div className="p-2.5 rounded bg-[#FAF9F5] border border-[#E8E4DC] text-[11px] text-[#5A5651]">
-                      {insp.notes}
-                    </div>
-                  )}
-                </div>
 
-                <div className="pt-3 border-t border-[#E8E4DC] flex items-center justify-between">
-                  {insp.clientPhone && (
-                    <a
-                      href={`tel:${insp.clientPhone}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E8E4DC] text-xs font-semibold text-[#0A6033] hover:bg-[#0A6033]/10 transition-colors"
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                        visit.status === "CONFIRMED"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : visit.status === "SCHEDULED"
+                          ? "bg-blue-100 text-blue-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Call Client</span>
-                    </a>
+                      {visit.status}
+                    </span>
+                  </div>
+
+                  {visit.notes && (
+                    <div className="bg-[#F8F6F1] rounded-lg p-2.5 text-xs text-[#5C554B] italic border-l-2 border-[#C9A84C]">
+                      &ldquo;{visit.notes}&rdquo;
+                    </div>
                   )}
 
-                  <div className="flex items-center gap-2">
-                    {insp.status !== "COMPLETED" && (
-                      <button
-                        onClick={() => updateInspectionStatus(insp.id, "COMPLETED")}
-                        className="px-3 py-1.5 rounded-lg bg-[#0A6033] hover:bg-[#147A43] text-white text-xs font-bold transition-colors"
-                      >
-                        Mark Completed
-                      </button>
+                  <div className="pt-2 border-t border-[#E2D9CC]/60 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-[#1C1916]">
+                      <span className="font-semibold">{visit.customer.name}</span>
+                      {visit.customer.phone && (
+                        <a
+                          href={`tel:${visit.customer.phone}`}
+                          className="text-[#0A6033] hover:underline flex items-center gap-1"
+                        >
+                          <Phone className="w-3 h-3" />
+                          <span>{visit.customer.phone}</span>
+                        </a>
+                      )}
+                    </div>
+
+                    <Link
+                      href="/dashboard/agent/inspections"
+                      className="font-bold text-[#0A6033] hover:underline flex items-center gap-1"
+                    >
+                      <span>Debrief / Report</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column (5 cols): Urgent Enquiries / Leads */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-amber-600" />
+              <h2 className="text-base font-serif-display font-bold text-[#1C1916]">
+                Incoming Buyer Leads
+              </h2>
+              {stats.leads.new > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                  {stats.leads.new} New
+                </span>
+              )}
+            </div>
+            <Link
+              href="/dashboard/agent/leads"
+              className="text-xs font-bold text-[#0A6033] hover:underline flex items-center gap-1"
+            >
+              <span>Lead CRM</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {urgentLeads.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 border border-[#E2D9CC] text-center space-y-3 shadow-sm">
+              <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                <Users className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-semibold text-[#1C1916]">Pipeline is Clear</p>
+              <p className="text-xs text-[#8C8275] max-w-xs mx-auto">
+                All buyer enquiries have been answered or moved to active engagement.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {urgentLeads.map((lead) => (
+                <div
+                  key={lead.id}
+                  className="bg-white rounded-xl p-4 border border-[#E2D9CC] shadow-sm hover:border-amber-300 transition space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-[#1C1916]">
+                          {lead.customer.name}
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                            lead.status === "NEW"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-blue-100 text-blue-800"
+                          }`}
+                        >
+                          {lead.status}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#8C8275]">
+                        Interested in{" "}
+                        <span className="font-medium text-[#1C1916]">
+                          {lead.property.title}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-[#8C8275] shrink-0">
+                      {formatDate(lead.createdAt)}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-[#5C554B] line-clamp-2 bg-[#F8F6F1] p-2 rounded-lg">
+                    &ldquo;{lead.message}&rdquo;
+                  </p>
+
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <div className="flex items-center gap-2">
+                      {lead.customer.phone && (
+                        <a
+                          href={`tel:${lead.customer.phone}`}
+                          className="text-[#0A6033] hover:underline flex items-center gap-1 font-semibold"
+                        >
+                          <Phone className="w-3 h-3" />
+                          <span>Call</span>
+                        </a>
+                      )}
+                      {lead.customer.email && (
+                        <a
+                          href={`mailto:${lead.customer.email}`}
+                          className="text-[#8C8275] hover:underline flex items-center gap-1"
+                        >
+                          <Mail className="w-3 h-3" />
+                          <span>Email</span>
+                        </a>
+                      )}
+                    </div>
+                    <Link
+                      href={`/dashboard/agent/leads?leadId=${lead.id}`}
+                      className="font-bold text-[#0A6033] hover:underline"
+                    >
+                      Update Status →
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ======================================================== */}
+      {/* 4. ASSIGNED PORTFOLIO PREVIEW CARDS                      */}
+      {/* ======================================================== */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-[#0A6033]" />
+            <h2 className="text-base font-serif-display font-bold text-[#1C1916]">
+              My Assigned Land Parcels & Inventory
+            </h2>
+            <span className="px-2 py-0.5 rounded-full bg-[#E2D9CC] text-[#5C554B] text-xs font-bold">
+              {stats.properties.total}
+            </span>
+          </div>
+          <Link
+            href="/dashboard/agent/listings"
+            className="text-xs font-bold text-[#0A6033] hover:underline flex items-center gap-1"
+          >
+            <span>Manage All Inventory</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {myPropertiesPreview.length === 0 ? (
+          <div className="bg-white rounded-2xl p-8 border border-[#E2D9CC] text-center space-y-3">
+            <Building2 className="w-8 h-8 text-[#8C8275] mx-auto" />
+            <p className="text-sm font-semibold text-[#1C1916]">No Parcels Currently Assigned</p>
+            <p className="text-xs text-[#8C8275] max-w-sm mx-auto">
+              You haven&apos;t been designated as the broker for any live land parcels yet. Reach out to property governance or browse available inventory.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {myPropertiesPreview.map((prop) => (
+              <div
+                key={prop.id}
+                className="bg-white rounded-xl border border-[#E2D9CC] overflow-hidden shadow-sm hover:shadow-md hover:border-[#0A6033]/40 transition group flex flex-col"
+              >
+                {/* Image */}
+                <div className="relative h-40 bg-[#E2D9CC]/30 overflow-hidden">
+                  {prop.primaryMedia?.url ? (
+                    <Image
+                      src={prop.primaryMedia.url}
+                      alt={prop.title}
+                      fill
+                      className="object-cover group-hover:scale-105 transition duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-[#8C8275]">
+                      <Building2 className="w-8 h-8 opacity-40" />
+                    </div>
+                  )}
+
+                  {/* Verification Badge */}
+                  <div className="absolute top-2.5 left-2.5">
+                    {prop.verification?.status === "VERIFIED" ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/80 backdrop-blur-md text-emerald-400 text-[10px] font-bold border border-emerald-500/30">
+                        <CheckCircle2 className="w-2.5 h-2.5" />
+                        Cadastral Verified
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1C1916]/80 backdrop-blur-md text-white text-[10px] font-bold border border-white/20">
+                        {prop.verification?.status || "IN_REVIEW"}
+                      </span>
                     )}
-                    {insp.status === "SCHEDULED" && (
-                      <button
-                        onClick={() => updateInspectionStatus(insp.id, "CONFIRMED")}
-                        className="px-3 py-1.5 rounded-lg bg-[#C9A84C] hover:bg-[#d8b75b] text-[#1C1916] text-xs font-bold transition-colors"
-                      >
-                        Confirm Slot
-                      </button>
-                    )}
+                  </div>
+
+                  {/* Property Code */}
+                  <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] font-mono">
+                    {prop.propertyCode}
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  <div>
+                    <h3 className="font-serif-display font-bold text-sm text-[#1C1916] line-clamp-1 group-hover:text-[#0A6033] transition">
+                      {prop.title}
+                    </h3>
+                    <p className="text-xs text-[#8C8275] flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3 h-3 text-[#C9A84C] shrink-0" />
+                      <span>{prop.city}, {prop.state}</span>
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#E2D9CC]/60 flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] text-[#8C8275] uppercase">Listing Price</p>
+                      <p className="text-xs font-serif-display font-bold text-[#0A6033]">
+                        {formatPrice(prop.listing?.price)}
+                      </p>
+                    </div>
+
+                    <Link
+                      href={`/properties/${prop.id}`}
+                      target="_blank"
+                      className="p-1.5 rounded-lg bg-[#E2D9CC]/30 hover:bg-[#0A6033] hover:text-white transition text-[#5C554B]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
               </div>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </div>
 
       {/* ======================================================== */}
-      {/* TAB 3: COMMISSION LEDGER                                 */}
+      {/* 5. VERIFIED CLIENT REVIEWS & BROKER REPUTATION           */}
       {/* ======================================================== */}
-      {(activeTab === "overview" || activeTab === "commissions") && (
-        <section className="space-y-4 pt-4">
+      {recentClientFeedback.length > 0 && (
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-serif-display text-xl text-[#1C1916]">
-                Commission Ledger & Escrow Settlement
+            <div className="flex items-center gap-2">
+              <Star className="w-5 h-5 fill-[#C9A84C] text-[#C9A84C]" />
+              <h2 className="text-base font-serif-display font-bold text-[#1C1916]">
+                Verified Buyer Feedback & Ratings
               </h2>
-              <p className="text-xs text-[#5A5651]">
-                Institutional deal settlements deposited directly to your verified corporate broker bank account.
-              </p>
             </div>
+            <Link
+              href="/dashboard/agent/profile"
+              className="text-xs font-bold text-[#0A6033] hover:underline"
+            >
+              Public Broker Profile →
+            </Link>
           </div>
 
-          <div className="bg-white border border-[#E8E4DC] rounded-xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF9F5] border-b border-[#E8E4DC] text-[#5A5651] uppercase font-bold text-[10px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Deal / Property</th>
-                    <th className="py-3 px-4">Client</th>
-                    <th className="py-3 px-4">Sale Value</th>
-                    <th className="py-3 px-4">Commission (5%)</th>
-                    <th className="py-3 px-4">Settlement Status</th>
-                    <th className="py-3 px-4">Date Closed</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E8E4DC]">
-                  {commissions.map((deal) => (
-                    <tr key={deal.id} className="hover:bg-[#FAF9F5]/60 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-[#1C1916]">
-                        {deal.propertyTitle}
-                      </td>
-                      <td className="py-3.5 px-4 text-[#5A5651]">{deal.clientName}</td>
-                      <td className="py-3.5 px-4 font-bold text-[#1C1916]">
-                        {formatPrice(deal.transactionValueNgn)}
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-[#0A6033]">
-                        {formatPrice(deal.commissionNgn)}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            deal.status === "PAID"
-                              ? "bg-emerald-100 text-[#0A6033]"
-                              : "bg-amber-100 text-amber-800"
-                          }`}
-                        >
-                          {deal.status.replace("_", " ")}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-[11px] text-[#9B9490]">
-                        {deal.closeDate}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ======================================================== */}
-      {/* 4. MODAL: SUBMIT NEW LAND LISTING                        */}
-      {/* ======================================================== */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white border border-[#E8E4DC] rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#C9A84C] block">
-                  Broker Onboarding
-                </span>
-                <h3 className="font-serif-display text-xl text-[#1C1916]">
-                  List Land Parcel for Title Audit
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="p-1 rounded-lg text-[#5A5651] hover:text-[#1C1916] hover:bg-[#FAF9F5]"
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {recentClientFeedback.slice(0, 3).map((review) => (
+              <div
+                key={review.id}
+                className="bg-white rounded-xl p-4 border border-[#E2D9CC] shadow-sm space-y-2.5"
               >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleModalSubmit} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-[#5A5651] mb-1">
-                  Parcel Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Kubwa Extension Residential Layout (Plot 80)"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs text-[#1C1916] focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <CustomSelect
-                    label="Corridor"
-                    value={newCorridor}
-                    onChange={setNewCorridor}
-                    options={[
-                      { value: "Abuja FCT", label: "Abuja FCT" },
-                      { value: "Karu/Keffi Corridor", label: "Karu / Keffi Corridor" },
-                      { value: "Lagos Corridor", label: "Lagos / Epe Corridor" },
-                      { value: "Kogi/Lokoja Corridor", label: "Kogi / Lokoja Corridor" },
-                    ]}
-                  />
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-[#C9A84C]">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-3.5 h-3.5 ${
+                          i < review.rating
+                            ? "fill-[#C9A84C] text-[#C9A84C]"
+                            : "text-gray-300"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[10px] text-[#8C8275]">
+                    {formatDate(review.submittedAt)}
+                  </span>
                 </div>
 
-                <div>
-                  <label className="block font-bold uppercase tracking-wider text-[#5A5651] mb-1">
-                    Land Extent (sqm)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    placeholder="1000"
-                    value={newSqm}
-                    onChange={(e) => setNewSqm(e.target.value)}
-                    className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs text-[#1C1916] focus:outline-none"
-                  />
+                <p className="text-xs text-[#5C554B] italic line-clamp-3">
+                  &ldquo;{review.feedback || "Exceptional boundary guidance and professional parcel walk-through."}&rdquo;
+                </p>
+
+                <div className="pt-2 border-t border-[#E2D9CC]/60 flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-[#1C1916]">{review.customerName}</span>
+                  <span className="text-[#8C8275] truncate max-w-[120px]">
+                    {review.propertyCode}
+                  </span>
                 </div>
               </div>
-
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-[#5A5651] mb-1">
-                  Location Details
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Off Kubwa Expressway, adjacent FCDA Cadastral Zone"
-                  value={newLocation}
-                  onChange={(e) => setNewLocation(e.target.value)}
-                  className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs text-[#1C1916] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-[#5A5651] mb-1">
-                  Guide Price in Nigerian Naira (₦)
-                </label>
-                <input
-                  type="number"
-                  required
-                  placeholder="50000000"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                  className="w-full bg-[#FAF9F5] border border-[#E8E4DC] focus:border-[#C9A84C] rounded-xl px-3.5 py-2.5 text-xs text-[#1C1916] focus:outline-none"
-                />
-              </div>
-
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>
-                  All submitted listings undergo independent title verification at the respective State Geographic Bureau before public discovery activation.
-                </span>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E8E4DC] text-xs font-semibold text-[#5A5651] hover:bg-[#FAF9F5]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[#0A6033] hover:bg-[#147A43] text-white shadow-md transition-all active:scale-95"
-                >
-                  Submit for Verification
-                </button>
-              </div>
-            </form>
+            ))}
           </div>
         </div>
       )}
+
+      {/* ======================================================== */}
+      {/* 6. QUICK WORKSPACE NAVIGATOR                             */}
+      {/* ======================================================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+        <Link
+          href="/dashboard/agent/listings"
+          className="p-5 rounded-xl bg-gradient-to-br from-[#FAF8F5] to-white border border-[#E2D9CC] hover:border-[#0A6033] transition shadow-sm space-y-2 group"
+        >
+          <Building2 className="w-5 h-5 text-[#0A6033]" />
+          <h3 className="font-serif-display font-bold text-sm text-[#1C1916] group-hover:text-[#0A6033] transition">
+            Parcels & Inventory →
+          </h3>
+          <p className="text-xs text-[#8C8275]">
+            Inspect boundary documentation, survey plans, and leads attached to your properties.
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard/agent/inspections"
+          className="p-5 rounded-xl bg-gradient-to-br from-[#FAF8F5] to-white border border-[#E2D9CC] hover:border-[#0A6033] transition shadow-sm space-y-2 group"
+        >
+          <CalendarCheck className="w-5 h-5 text-[#0A6033]" />
+          <h3 className="font-serif-display font-bold text-sm text-[#1C1916] group-hover:text-[#0A6033] transition">
+            Site Inspections Queue →
+          </h3>
+          <p className="text-xs text-[#8C8275]">
+            Confirm site meeting coordinates and submit post-inspection debrief reports.
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard/agent/profile"
+          className="p-5 rounded-xl bg-gradient-to-br from-[#FAF8F5] to-white border border-[#E2D9CC] hover:border-[#0A6033] transition shadow-sm space-y-2 group"
+        >
+          <Award className="w-5 h-5 text-[#C9A84C]" />
+          <h3 className="font-serif-display font-bold text-sm text-[#1C1916] group-hover:text-[#0A6033] transition">
+            Broker Accreditation Profile →
+          </h3>
+          <p className="text-xs text-[#8C8275]">
+            Manage your REDAN credentials, agency details, specialties, and digital showcase card.
+          </p>
+        </Link>
+      </div>
     </div>
   );
 }

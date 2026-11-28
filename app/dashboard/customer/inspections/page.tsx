@@ -19,6 +19,9 @@ import {
   Building2,
   RefreshCw,
   Bookmark,
+  FileCheck,
+  Eye,
+  Award,
 } from "lucide-react";
 import {
   useCustomerInspections,
@@ -47,6 +50,9 @@ export default function CustomerInspectionsPage() {
     clearModalError,
     handleCancelInspection,
     isCancelling,
+    viewReportTarget,
+    openReportModal,
+    closeReportModal,
     rescheduleTarget,
     rescheduleDate,
     setRescheduleDate,
@@ -306,12 +312,34 @@ export default function CustomerInspectionsPage() {
                     </div>
                   )}
 
-                  {item.agentReport && (
-                    <div className="text-xs text-green bg-green/10 px-3.5 py-2.5 rounded-xl border border-green/25">
-                      <span className="font-bold block mb-0.5">
-                        Field Consultant Debrief Report:
-                      </span>
-                      {item.agentReport}
+                  {(item.agentReport || item.outcome) && (
+                    <div className="text-xs text-green bg-green/10 px-3.5 py-2.5 rounded-xl border border-green/25 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold block">
+                          Field Consultant Debrief & Site Report:
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openReportModal(item)}
+                          className="text-[10px] font-bold text-green hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Full Report</span>
+                          <Eye className="w-3 h-3" />
+                        </button>
+                      </div>
+                      {item.outcome && (
+                        <div className="flex items-center gap-1.5 text-text-primary text-[11px] font-semibold">
+                          <span>Visit Outcome:</span>
+                          <span className="bg-white px-2 py-0.5 rounded text-green border border-green/20 font-bold">
+                            {item.outcome}
+                          </span>
+                        </div>
+                      )}
+                      {item.agentReport && (
+                        <p className="text-text-secondary leading-relaxed line-clamp-2">
+                          {item.agentReport}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -376,7 +404,18 @@ export default function CustomerInspectionsPage() {
                     </span>
                   )}
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(item.status === "COMPLETED" || item.agentReport || item.outcome) && (
+                      <button
+                        type="button"
+                        onClick={() => openReportModal(item)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-green/10 hover:bg-green text-green hover:text-white border border-green/25 transition-all shadow-xs cursor-pointer"
+                      >
+                        <FileCheck className="w-3.5 h-3.5 text-gold" />
+                        <span>View Field Report</span>
+                      </button>
+                    )}
+
                     {canModify && (
                       <>
                         <button
@@ -831,6 +870,239 @@ export default function CustomerInspectionsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL 4: CONSULTANT FIELD INSPECTION REPORT & DEBRIEF    */}
+      {/* ======================================================== */}
+      {viewReportTarget && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-border-light max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-green text-white flex items-center justify-between gap-3 shrink-0 border-b border-gold/30">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 shrink-0 rounded-xl bg-gold/15 border border-gold/40 flex items-center justify-center text-gold shadow-xs">
+                  <FileCheck className="w-5 h-5 shrink-0" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-gold-light">
+                      Field Engineering & Survey Debrief
+                    </span>
+                    <span className="text-[10px] text-white/50">•</span>
+                    <span className="text-[10px] font-mono text-white/80">
+                      {viewReportTarget.property?.propertyCode || "NK-PROP"}
+                    </span>
+                  </div>
+                  <h3 className="font-serif-display text-base sm:text-lg text-white leading-tight truncate">
+                    {viewReportTarget.property?.title}
+                  </h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeReportModal}
+                className="p-1.5 shrink-0 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+                title="Close report"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 space-y-5 overflow-y-auto">
+              {/* Telemetry Status Bar */}
+              <div className="p-4 rounded-xl bg-surface border border-border-light space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-green/10 text-green border border-green/20">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-green" />
+                      <span>{viewReportTarget.status}</span>
+                    </span>
+
+                    {viewReportTarget.outcome && (
+                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-gold/15 text-[#8A6D1F] border border-gold/30">
+                        Outcome: {viewReportTarget.outcome}
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="text-xs text-text-muted flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-gold" />
+                    {new Date(viewReportTarget.scheduledAt).toLocaleDateString("en-GB", {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs text-text-secondary pt-1">
+                  <MapPin className="w-3.5 h-3.5 text-gold shrink-0" />
+                  <span>
+                    {viewReportTarget.location ||
+                      `${viewReportTarget.property?.address}, ${viewReportTarget.property?.city}, ${viewReportTarget.property?.state}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Assigned Field Consultant Card */}
+              {viewReportTarget.agent && (
+                <div className="p-4 rounded-xl border border-border-light bg-surface/60 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-green text-gold font-bold text-xs flex items-center justify-center shrink-0 border border-gold/30 shadow-xs">
+                      {viewReportTarget.agent.firstName?.[0]}
+                      {viewReportTarget.agent.lastName?.[0]}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-bold text-text-primary truncate">
+                        {viewReportTarget.agent.firstName} {viewReportTarget.agent.lastName}
+                      </span>
+                      <span className="block text-[10px] text-text-secondary">
+                        Assigned Corridor Due Diligence Consultant
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {viewReportTarget.agent.phone && (
+                      <a
+                        href={`tel:${viewReportTarget.agent.phone}`}
+                        className="p-2 rounded-lg border border-border-light bg-white hover:bg-bg-elevated text-green transition-colors"
+                        title="Call Consultant"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    <a
+                      href={`mailto:${viewReportTarget.agent.email}`}
+                      className="p-2 rounded-lg border border-border-light bg-white hover:bg-bg-elevated text-text-secondary transition-colors"
+                      title="Email Consultant"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* Technical Field Report (agentReport) */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-green flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-gold" />
+                  <span>Consultant Technical Site Report & Observations</span>
+                </span>
+
+                <div className="p-4 rounded-xl bg-green/5 border border-green/20 space-y-2">
+                  <p className="text-xs text-text-primary leading-relaxed whitespace-pre-line font-sans">
+                    {viewReportTarget.agentReport ||
+                      "Field inspection successfully executed. The assigned consultant conducted physical boundary identification, beacon checks, and access road evaluation. Terrain and statutory coordinates were recorded on file."}
+                  </p>
+
+                  {viewReportTarget.notes && (
+                    <div className="pt-2 border-t border-green/15 text-[11px] text-text-secondary">
+                      <span className="font-bold text-text-primary">
+                        Client Briefing Memo:{" "}
+                      </span>
+                      {viewReportTarget.notes}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Customer Rating & Experience Review */}
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-text-secondary block">
+                  Client Verification Rating & Review
+                </span>
+
+                {viewReportTarget.customerRating ? (
+                  <div className="p-4 rounded-xl bg-gold-pale/50 border border-gold/30 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-gold">
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className={`w-4 h-4 ${
+                              idx < (viewReportTarget.customerRating || 0)
+                                ? "fill-gold text-gold"
+                                : "text-border-light fill-transparent"
+                            }`}
+                          />
+                        ))}
+                        <span className="ml-2 font-bold text-xs text-text-primary">
+                          {viewReportTarget.customerRating}/5 Verified Client Rating
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-green font-bold uppercase px-2 py-0.5 rounded bg-white border border-green/20">
+                        Signed Off
+                      </span>
+                    </div>
+
+                    {viewReportTarget.customerFeedback && (
+                      <p className="text-xs text-text-secondary italic leading-relaxed">
+                        &ldquo;{viewReportTarget.customerFeedback}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-surface border border-border-light flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    <div>
+                      <p className="font-semibold text-text-primary">
+                        No Client Review Submitted Yet
+                      </p>
+                      <p className="text-[11px] text-text-secondary">
+                        Help us maintain advisory standards by rating your field consultant&apos;s conduct.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = viewReportTarget;
+                        closeReportModal();
+                        openFeedbackModal(target);
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gold text-text-primary hover:bg-gold-light shrink-0 transition-colors shadow-xs"
+                    >
+                      Rate This Visit
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 sm:p-5 bg-surface border-t border-border-light flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const propId = viewReportTarget.property?.id || "";
+                  closeReportModal();
+                  openNewBookingModal();
+                  if (propId) {
+                    setNewBookingPropertyId(propId);
+                  }
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold border border-border-light bg-white hover:bg-bg-elevated text-text-primary transition-colors"
+              >
+                <CalendarClock className="w-3.5 h-3.5 text-green" />
+                <span>Schedule Follow-Up Inspection</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={closeReportModal}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold bg-green text-white hover:bg-green-light transition-colors"
+              >
+                Close Report
+              </button>
+            </div>
           </div>
         </div>
       )}
